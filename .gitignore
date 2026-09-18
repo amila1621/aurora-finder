@@ -20,5 +20,8 @@ frontend/coverage/
 # OS
 .DS_Store
 
+# Claude Code local state
+.claude/
+
 # Local-only compose overrides (e.g. port remaps for this machine)
 docker-compose.override.yml
