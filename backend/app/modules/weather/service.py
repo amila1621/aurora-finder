@@ -1,0 +1,88 @@
+"""Assembles the `Weather` schema object: try FMI first, fall back to
+Open-Meteo, and compute `feels_like_c` server-side using the standard NWS
+wind-chill / heat-index formulas (ported from
+`ArcticDashboard/src/hooks/useWeatherData.js::calculateFeelsLikeTemperature`).
+"""
+
+import logging
+
+from app.modules.dashboard.schemas import Weather
+from app.modules.weather.fmi_client import fetch_fmi
+from app.modules.weather.open_meteo_client import fetch_open_meteo
+
+logger = logging.getLogger(__name__)
+
+
+def feels_like_c(temp_c: float, wind_speed_kmh: float, humidity_pct: float) -> float:
+    """NWS wind-chill / heat-index "feels like" temperature, in Celsius.
+
+    - Wind chill applies when temp <= 10C and wind > ~4.8 km/h (3 mph).
+    - Heat index applies when temp >= 27C and humidity >= 40%.
+    - Otherwise, a mild linear wind-cooling adjustment (matches the old
+      ArcticDashboard "moderate temperatures" branch).
+    """
+    temp_f = temp_c * 9 / 5 + 32
+    wind_mph = wind_speed_kmh * 0.621371
+
+    if temp_c <= 10 and wind_speed_kmh > 4.8:
+        wind_chill_f = (
+            35.74
+            + 0.6215 * temp_f
+            - 35.75 * (wind_mph**0.16)
+            + 0.4275 * temp_f * (wind_mph**0.16)
+        )
+        return (wind_chill_f - 32) * 5 / 9
+
+    if temp_c >= 27 and humidity_pct >= 40:
+        heat_index_f = (
+            -42.379
+            + 2.04901523 * temp_f
+            + 10.14333127 * humidity_pct
+            - 0.22475541 * temp_f * humidity_pct
+            - 0.00683783 * temp_f * temp_f
+            - 0.05481717 * humidity_pct * humidity_pct
+            + 0.00122874 * temp_f * temp_f * humidity_pct
+            + 0.00085282 * temp_f * humidity_pct * humidity_pct
+            - 0.00000199 * temp_f * temp_f * humidity_pct * humidity_pct
+        )
+        return (heat_index_f - 32) * 5 / 9
+
+    # Mild adjustment for moderate conditions — matches the old project's
+    # "light wind cooling effect", capped at 2C.
+    return temp_c - min(wind_speed_kmh * 0.1, 2.0)
+
+
+def _round_int(value: float | None) -> int | None:
+    return int(round(value)) if value is not None else None
+
+
+async def get_weather(lat: float, lon: float, city: str, timezone: str) -> Weather:
+    """Try FMI first; fall back to Open-Meteo if FMI is unreachable or returns
+    no temperature. `source` on the returned `Weather` reflects which upstream
+    actually answered this tick."""
+    source = "fmi"
+    reading = await fetch_fmi(lat, lon, city)
+    if reading is None or reading.temperature_c is None:
+        logger.info("FMI unavailable or incomplete for %s, falling back to Open-Meteo", city)
+        source = "open_meteo"
+        reading = await fetch_open_meteo(lat, lon, timezone)
+
+    feels_like = None
+    if reading.temperature_c is not None:
+        feels_like = feels_like_c(
+            reading.temperature_c,
+            reading.wind_speed_kmh or 0.0,
+            reading.humidity_pct or 0.0,
+        )
+
+    return Weather(
+        source=source,
+        temperature_c=reading.temperature_c,
+        feels_like_c=round(feels_like, 1) if feels_like is not None else None,
+        cloud_cover_pct=_round_int(reading.cloud_cover_pct),
+        humidity_pct=_round_int(reading.humidity_pct),
+        wind_speed_kmh=reading.wind_speed_kmh,
+        wind_direction_deg=_round_int(reading.wind_direction_deg),
+        pressure_hpa=reading.pressure_hpa,
+        visibility_m=_round_int(reading.visibility_m),
+    )

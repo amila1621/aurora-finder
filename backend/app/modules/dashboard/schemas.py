@@ -1,0 +1,128 @@
+"""The DashboardSnapshot schema — THE shared contract every module builds against.
+
+Every module's own schemas.py should define its sub-model here (or import it here)
+so this file stays the single source of truth for the WebSocket/REST payload shape.
+Do not change field names/types without updating docs/AGENT_CONTRACTS.md first.
+"""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel
+
+
+class KpReading(BaseModel):
+    value: float | None = None
+    time_tag: str | None = None
+
+
+class KpForecastPoint(BaseModel):
+    time_tag: str
+    kp: float
+
+
+class SolarWind(BaseModel):
+    speed: float | None = None  # km/s
+    density: float | None = None  # p/cm3
+    temperature: float | None = None  # K
+    bz: float | None = None  # nT, GSM
+    bt: float | None = None  # nT
+
+
+class XrayReading(BaseModel):
+    flux: float | None = None  # W/m^2
+    xray_class: str | None = None  # e.g. "C", "M", "X"
+    trend: Literal["rising", "falling", "stable"] | None = None
+
+
+class FlareEvent(BaseModel):
+    flare_class: str
+    peak_time: str | None = None
+    estimated_arrival: str | None = None  # peak_time + 48h heuristic
+
+
+class SpaceWeather(BaseModel):
+    kp: KpReading
+    kp_forecast: list[KpForecastPoint] = []
+    solar_wind: SolarWind
+    xray: XrayReading
+    flares: list[FlareEvent] = []
+
+
+class Weather(BaseModel):
+    source: Literal["fmi", "open_meteo"]
+    temperature_c: float | None = None
+    feels_like_c: float | None = None
+    cloud_cover_pct: int | None = None
+    humidity_pct: int | None = None
+    wind_speed_kmh: float | None = None
+    wind_direction_deg: int | None = None
+    pressure_hpa: float | None = None
+    visibility_m: int | None = None
+
+
+class MoonInfo(BaseModel):
+    phase_name: str
+    illumination_pct: int
+    phase: float  # 0-1 synodic fraction
+
+
+class ViewingWindow(BaseModel):
+    start: str | None = None
+    end: str | None = None
+
+
+class DarkSkyInfo(BaseModel):
+    local_bortle: int
+    required_bortle: int
+    is_visible: bool
+
+
+class Astronomy(BaseModel):
+    moon: MoonInfo
+    sun_elevation_deg: float
+    twilight_type: Literal["Daylight", "Civil", "Nautical", "Astronomical Night"]
+    is_astronomical_night: bool
+    magnetic_midnight_local: str
+    optimal_viewing_window: ViewingWindow
+    dark_sky: DarkSkyInfo
+
+
+class KeyFactor(BaseModel):
+    name: str
+    impact: Literal["positive", "negative"]
+    value: str
+
+
+class AuroraScore(BaseModel):
+    score: int  # base_score + ai_adjustment, clamped 0-100 — the number the UI displays
+    base_score: int  # deterministic heuristic, always authoritative
+    ai_adjustment: int  # bounded [-10, 10], 0 if AI unavailable
+    ai_available: bool
+    ai_rationale: str | None = None
+    confidence: int  # 10-95
+    key_factors: list[KeyFactor] = []
+
+
+class WebcamObservation(BaseModel):
+    id: str
+    aurora_probability: float | None = None  # None if webcam unreachable this tick
+    detected_colors: list[str] = []
+    confidence: float | None = None
+
+
+class Location(BaseModel):
+    lat: float
+    lon: float
+    city: str
+
+
+class DashboardSnapshot(BaseModel):
+    type: Literal["dashboard.snapshot"] = "dashboard.snapshot"
+    generated_at: datetime
+    space_weather: SpaceWeather
+    weather: Weather
+    astronomy: Astronomy
+    aurora: AuroraScore
+    webcams: list[WebcamObservation] = []
+    location: Location

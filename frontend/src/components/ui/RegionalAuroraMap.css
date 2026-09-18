@@ -1,0 +1,75 @@
+/* Restyles Leaflet's own chrome (zoom control, popups, attribution, base
+   background) to match AuroraInt's dark slate/purple theme instead of
+   Leaflet's light defaults. Marker/popup content colors live in JSX via
+   Tailwind classes — this file only touches DOM Leaflet renders itself. */
+
+.aurora-map.leaflet-container {
+  background: #0f172a; /* slate-900 — shows while tiles load */
+}
+
+/* Standard OSM tiles are bright/pastel; invert + hue-rotate turns them dark
+   without needing a paid/keyed dark-tile provider. Markers/popups are
+   excluded via .leaflet-marker-pane/.leaflet-popup-pane below so only the
+   base map darkens, not our own UI on top of it. */
+.aurora-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
+
+.aurora-map .leaflet-marker-pane,
+.aurora-map .leaflet-overlay-pane,
+.aurora-map .leaflet-popup-pane {
+  filter: none;
+}
+
+.aurora-map .leaflet-control-zoom a {
+  background-color: rgba(30, 41, 59, 0.9); /* slate-800 */
+  color: #e2e8f0; /* slate-200 */
+  border-color: rgba(168, 85, 247, 0.35) !important; /* purple-500/35 */
+}
+
+.aurora-map .leaflet-control-zoom a:hover {
+  background-color: rgba(88, 28, 135, 0.6); /* purple-900/60 */
+  color: #fff;
+}
+
+.aurora-map .leaflet-popup-content-wrapper {
+  background-color: #1e293b; /* slate-800 */
+  border: 1px solid rgba(168, 85, 247, 0.45); /* purple-500/45 */
+  border-radius: 0.75rem;
+}
+
+.aurora-map .leaflet-popup-tip {
+  background-color: #1e293b;
+}
+
+.aurora-map .leaflet-popup-close-button {
+  color: #94a3b8 !important; /* slate-400 */
+}
+
+.aurora-map .leaflet-control-attribution {
+  background-color: rgba(15, 23, 42, 0.7) !important; /* slate-900/70 */
+  color: #94a3b8 !important;
+}
+
+.aurora-map .leaflet-control-attribution a {
+  color: #c084fc !important; /* purple-400 */
+}
+
+.aurora-map .leaflet-control-layers {
+  background-color: rgba(30, 41, 59, 0.95); /* slate-800 */
+  border: 1px solid rgba(168, 85, 247, 0.35) !important; /* purple-500/35 */
+  border-radius: 0.5rem;
+  color: #e2e8f0; /* slate-200 */
+}
+
+.aurora-map .leaflet-control-layers-toggle {
+  filter: invert(1) brightness(1.4);
+}
+
+.aurora-map .leaflet-control-layers label {
+  color: #e2e8f0; /* slate-200 */
+}
+
+.aurora-map .leaflet-control-layers-separator {
+  border-color: rgba(168, 85, 247, 0.25);
+}

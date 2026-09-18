@@ -1,0 +1,222 @@
+import React, { useState } from 'react';
+import { MapContainer, TileLayer, CircleMarker, Popup, LayersControl, LayerGroup } from 'react-leaflet';
+import { MapPin, Loader2, AlertCircle, Star } from 'lucide-react';
+import 'leaflet/dist/leaflet.css';
+import './RegionalAuroraMap.css';
+import { useRegionalAurora } from '../../hooks/useRegionalAurora';
+import { useRegionalAuroraForecast } from '../../hooks/useRegionalAuroraForecast';
+import { WEBCAM_PINS } from '../../config/webcamPins';
+import { scoreStatus } from './format';
+import Gated from './Gated';
+import ForecastTimeSlider from './ForecastTimeSlider';
+import ShareMapButton from './ShareMapButton';
+
+const CENTER = [67.5, 24];
+const DEFAULT_ZOOM = 5;
+
+// Standard OpenStreetMap tiles, inverted to dark via CSS (see
+// RegionalAuroraMap.css's `.leaflet-tile` filter) to match the dashboard's
+// dark slate/purple theme. Free dark-tile providers (e.g. CartoDB) require
+// an API key now, so a CSS filter on the normal free/keyless tiles is the
+// more robust choice for a self-hosted app with no map API key configured.
+const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+// Leaflet markers need a real CSS color, not a Tailwind class — kept in sync
+// with format.js's scoreStatus() thresholds/labels, using the same shades
+// the rest of the app already uses for those statuses.
+function scoreHexColor(score) {
+  if (score === null || score === undefined) return '#94a3b8'; // slate-400
+  if (score >= 70) return '#34d399'; // emerald-400
+  if (score >= 45) return '#facc15'; // yellow-400
+  if (score >= 20) return '#fb923c'; // orange-400
+  return '#94a3b8'; // slate-400
+}
+
+// Brand purple outline on every marker, regardless of score, ties the map's
+// markers to the rest of the dashboard's purple-bordered card look.
+const MARKER_STROKE = '#c084fc'; // purple-400
+
+const VALID_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+
+/**
+ * Live site-comparison score per discovered Finnish town, plotted on a
+ * Leaflet map. Embed inside the desktop dashboard, or render standalone.
+ *
+ * `tier` gates the forecast slider + overlay layers (cloud cover, webcams) — the
+ * current-moment map itself (`points`, from `useRegionalAurora`) stays free and unconditional
+ * regardless of tier; premium only adds on top of it, never replaces the free render path.
+ */
+function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 }) {
+  const { points, bestSpot, loading, error } = useRegionalAurora();
+  const isPremium = tier === 'premium';
+  const { snapshots } = useRegionalAuroraForecast(isPremium);
+  const [selectedOffset, setSelectedOffset] = useState(
+    VALID_OFFSETS.includes(initialOffset) ? initialOffset : 0
+  );
+
+  const activeSnapshot = isPremium ? snapshots.find((s) => s.hours_ahead === selectedOffset) : null;
+  // Always falls back to the free "now" points — free users, loading states, and any offset
+  // that hasn't arrived yet all render exactly what the map renders today.
+  const displayPoints = activeSnapshot ? activeSnapshot.points : points;
+
+  const shareUrl = `${window.location.origin}/?view=map${
+    isPremium && selectedOffset ? `&offset=${selectedOffset}` : ''
+  }`;
+  const shareTitle = bestSpot
+    ? `AuroraInt: ${bestSpot.city} scoring ${bestSpot.score}/100 for aurora right now`
+    : 'AuroraInt — live aurora map for Lapland';
+
+  const content = (
+    <>
+      <div className="flex items-center justify-between gap-2 px-4 pt-1 pb-1">
+        {bestSpot ? (
+          <p className="flex items-center gap-1.5 text-xs text-gray-300">
+            <Star className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0" />
+            Best right now: <span className="font-semibold text-white">{bestSpot.city}</span> — score {bestSpot.score}
+          </p>
+        ) : (
+          <span />
+        )}
+        <ShareMapButton url={shareUrl} title={shareTitle} />
+      </div>
+
+      <Gated locked={!isPremium} variant="inline" label="Forecast slider">
+        <ForecastTimeSlider
+          snapshots={snapshots}
+          generatedAt={snapshots[0]?.generated_at}
+          value={selectedOffset}
+          onChange={setSelectedOffset}
+        />
+      </Gated>
+
+      {loading && points.length === 0 && (
+        <div className="h-96 flex flex-col items-center justify-center gap-3 text-gray-300">
+          <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+          <span className="text-sm">Loading regional aurora map...</span>
+        </div>
+      )}
+
+      {!loading && error && points.length === 0 && (
+        <div className="h-96 flex flex-col items-center justify-center gap-3 text-gray-300">
+          <AlertCircle className="w-8 h-8 text-red-400" />
+          <span className="text-sm">{error}</span>
+        </div>
+      )}
+
+      {points.length > 0 && (
+        <MapContainer
+          center={CENTER}
+          zoom={DEFAULT_ZOOM}
+          scrollWheelZoom={false}
+          className="aurora-map"
+          style={{ height: '24rem', width: '100%' }}
+        >
+          {isPremium ? (
+            <LayersControl position="topright">
+              <LayersControl.BaseLayer checked name="Aurora map">
+                <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} maxZoom={19} />
+              </LayersControl.BaseLayer>
+              <LayersControl.Overlay name="Cloud cover">
+                <LayerGroup>
+                  {displayPoints
+                    .filter((p) => p.cloud_cover_pct != null)
+                    .map((p) => (
+                      <CircleMarker
+                        key={`${p.city}-cloud`}
+                        center={[p.lat, p.lon]}
+                        radius={6}
+                        pathOptions={{
+                          color: 'transparent',
+                          fillColor: '#94a3b8',
+                          fillOpacity: p.cloud_cover_pct / 100,
+                        }}
+                      >
+                        <Popup>
+                          <div className="text-sm text-slate-100">
+                            {p.city}: {p.cloud_cover_pct}% cloud cover
+                          </div>
+                        </Popup>
+                      </CircleMarker>
+                    ))}
+                </LayerGroup>
+              </LayersControl.Overlay>
+              <LayersControl.Overlay name="Webcams">
+                <LayerGroup>
+                  {WEBCAM_PINS.map((w) => (
+                    <CircleMarker
+                      key={w.id}
+                      center={[w.lat, w.lon]}
+                      radius={8}
+                      pathOptions={{ color: '#60a5fa', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.9 }}
+                    >
+                      <Popup>
+                        <div className="text-sm text-slate-100">{w.name}</div>
+                      </Popup>
+                    </CircleMarker>
+                  ))}
+                </LayerGroup>
+              </LayersControl.Overlay>
+            </LayersControl>
+          ) : (
+            // Free path: exactly the single unconditional tile layer, unchanged from before
+            // this feature existed. No layers-control box, no toggles.
+            <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} maxZoom={19} />
+          )}
+          {/* Deliberately no "Kp layer" toggle — Kp is one scalar for the whole region, not
+              spatially varying, so there is nothing to toggle spatially; already surfaced
+              elsewhere (KpGaugeWidget, KpForecastChart). Cloud cover + webcam pins are the
+              two real spatial overlays. */}
+          {displayPoints.map((point) => {
+            const status = scoreStatus(point.score);
+            return (
+              <CircleMarker
+                key={point.city}
+                center={[point.lat, point.lon]}
+                radius={12}
+                pathOptions={{
+                  color: MARKER_STROKE,
+                  weight: 2,
+                  fillColor: scoreHexColor(point.score),
+                  fillOpacity: 0.85,
+                }}
+              >
+                <Popup>
+                  <div className="text-sm text-slate-100">
+                    <div className="font-bold text-white">{point.city}</div>
+                    <div>
+                      Score: {point.score} ({status.label})
+                    </div>
+                    <div className="mt-1 space-y-0.5 text-xs text-slate-300">
+                      <div>Aurora probability: {point.aurora_probability != null ? `${point.aurora_probability}%` : '--'}</div>
+                      <div>Cloud cover: {point.cloud_cover_pct != null ? `${point.cloud_cover_pct}%` : '--'}</div>
+                      <div>Light pollution: {point.light_pollution != null ? `${Math.round(point.light_pollution * 100)}%` : 'unknown'}</div>
+                    </div>
+                  </div>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+        </MapContainer>
+      )}
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="space-y-4 p-4 md:p-2">
+      <div className="flex items-center gap-3 mb-2">
+        <MapPin className="w-7 h-7 text-emerald-400" />
+        <h2 className="text-2xl font-bold">Aurora Map</h2>
+        <span className="text-xs text-gray-400">Live scores across Lapland</span>
+      </div>
+
+      <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden">
+        {content}
+      </div>
+    </div>
+  );
+}
+
+export default RegionalAuroraMap;

@@ -1,0 +1,122 @@
+{
+  "Ylitornio, Finland": {
+    "raw_radiance": 10.0,
+    "light_pollution": 0.2122
+  },
+  "Utsjoki, Finland": {
+    "raw_radiance": 29.0,
+    "light_pollution": 0.5383
+  },
+  "Tornio, Finland": {
+    "raw_radiance": 109.0,
+    "light_pollution": 0.9437
+  },
+  "Tervola, Finland": {
+    "raw_radiance": 11.0,
+    "light_pollution": 0.2414
+  },
+  "Sodankylä, Finland": {
+    "raw_radiance": 68.0,
+    "light_pollution": 0.7992
+  },
+  "Simo, Finland": {
+    "raw_radiance": 5.0,
+    "light_pollution": 0.0
+  },
+  "Savukoski, Finland": {
+    "raw_radiance": 6.0,
+    "light_pollution": 0.0558
+  },
+  "Salla, Finland": {
+    "raw_radiance": 22.0,
+    "light_pollution": 0.4537
+  },
+  "Saarenkylä, Finland": {
+    "raw_radiance": 43.0,
+    "light_pollution": 0.6589
+  },
+  "Rovaniemi, Finland": {
+    "raw_radiance": 131.0,
+    "light_pollution": 1.0
+  },
+  "Ranua, Finland": {
+    "raw_radiance": 8.0,
+    "light_pollution": 0.1439
+  },
+  "Pyhäjärvi, Finland": {
+    "raw_radiance": 5.0,
+    "light_pollution": 0.0
+  },
+  "Posio, Finland": {
+    "raw_radiance": 23.0,
+    "light_pollution": 0.4673
+  },
+  "Pello, Finland": {
+    "raw_radiance": 9.0,
+    "light_pollution": 0.18
+  },
+  "Pelkosenniemi, Finland": {
+    "raw_radiance": 15.0,
+    "light_pollution": 0.3364
+  },
+  "Nivavaara, Finland": {
+    "raw_radiance": 44.0,
+    "light_pollution": 0.6659
+  },
+  "Muonio, Finland": {
+    "raw_radiance": 33.0,
+    "light_pollution": 0.5778
+  },
+  "Kolari, Finland": {
+    "raw_radiance": 12.0,
+    "light_pollution": 0.2681
+  },
+  "Kittilä, Finland": {
+    "raw_radiance": 26.0,
+    "light_pollution": 0.5048
+  },
+  "Kilpisjärvi, Finland": {
+    "raw_radiance": 7.0,
+    "light_pollution": 0.103
+  },
+  "Kemijärvi, Finland": {
+    "raw_radiance": 42.0,
+    "light_pollution": 0.6517
+  },
+  "Keminmaa, Finland": {
+    "raw_radiance": 28.0,
+    "light_pollution": 0.5275
+  },
+  "Kemi, Finland": {
+    "raw_radiance": 67.0,
+    "light_pollution": 0.7947
+  },
+  "Kaaresuvanto, Finland": {
+    "raw_radiance": 12.0,
+    "light_pollution": 0.2681
+  },
+  "Ivalo, Finland": {
+    "raw_radiance": 53.0,
+    "light_pollution": 0.7229
+  },
+  "Inari, Finland": {
+    "raw_radiance": 32.0,
+    "light_pollution": 0.5684
+  },
+  "Enontekiö, Finland": {
+    "raw_radiance": 15.0,
+    "light_pollution": 0.3364
+  },
+  "Äkäslompolo, Finland": {
+    "raw_radiance": 10.0,
+    "light_pollution": 0.2122
+  },
+  "Levi, Finland": {
+    "raw_radiance": 42.0,
+    "light_pollution": 0.6517
+  },
+  "Ylläsjärvi, Finland": {
+    "raw_radiance": 11.0,
+    "light_pollution": 0.2414
+  }
+}

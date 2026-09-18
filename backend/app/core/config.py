@@ -1,0 +1,57 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # Database
+    DB_HOST: str = "localhost"
+    DB_PORT: str = "5432"
+    DB_NAME: str = "aurora_int"
+    DB_USER: str = "postgres"
+    DB_PASSWORD: str = ""
+    DB_SSLMODE: str = "prefer"
+
+    # Server
+    PORT: int = 8000
+    DEBUG: bool = False
+    CORS_ORIGIN: str = "http://localhost:3000"
+
+    # AI — server-side only, never exposed to the frontend bundle
+    CLAUDE_API_KEY: str = ""
+
+    # Scheduler / history
+    SNAPSHOT_INTERVAL_SECONDS: int = 50
+    HISTORY_RAW_RETENTION_DAYS: int = 7
+
+    # Default location (Rovaniemi, Finland)
+    DEFAULT_LAT: float = 66.5
+    DEFAULT_LON: float = 25.7
+    DEFAULT_CITY: str = "Rovaniemi, Finland"
+
+    # Auth (JWT) — server-side only
+    JWT_SECRET_KEY: str = "changeme-dev-secret"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_DAYS: int = 30
+    SIGNUP_TOKEN_EXPIRE_HOURS: int = 48
+
+    # Stripe — server-side only; passes are one-time purchases, not subscriptions
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_PUBLISHABLE_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_PRICE_ID_DAY: str = ""
+    STRIPE_PRICE_ID_WEEK: str = ""
+    STRIPE_PRICE_ID_MONTH: str = ""
+
+    # Where Stripe Checkout redirects back to after payment
+    FRONTEND_URL: str = "http://localhost:3000"
+
+    @property
+    def database_url(self) -> str:
+        auth = self.DB_USER
+        if self.DB_PASSWORD:
+            auth += f":{self.DB_PASSWORD}"
+        return f"postgresql+asyncpg://{auth}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+
+
+settings = Settings()

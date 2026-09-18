@@ -1,0 +1,89 @@
+# AuroraInt — local dev orchestration.
+#
+# Usage:
+#   docker compose up -d        # start postgres, backend (hot-reload), frontend (hot-reload)
+#   docker compose logs -f      # tail all services
+#   docker compose down         # stop (add -v to also drop the postgres volume)
+#
+# Any of these defaults can be overridden by dropping a `.env` file next to this file
+# (docker compose auto-loads it for ${VAR:-default} substitution below) — see
+# backend/.env.example and frontend/.env.example for the full var list.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-aurora_int}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-aurora_int}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # DB_HOST is the compose service name, not localhost — the backend talks to
+      # postgres over the docker network, not the host loopback.
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-aurora_int}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_SSLMODE: disable
+      PORT: 8000
+      DEBUG: ${DEBUG:-True}
+      CORS_ORIGIN: http://localhost:3000
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      SNAPSHOT_INTERVAL_SECONDS: ${SNAPSHOT_INTERVAL_SECONDS:-50}
+      HISTORY_RAW_RETENTION_DAYS: ${HISTORY_RAW_RETENTION_DAYS:-7}
+      DEFAULT_LAT: ${DEFAULT_LAT:-66.5}
+      DEFAULT_LON: ${DEFAULT_LON:-25.7}
+      DEFAULT_CITY: ${DEFAULT_CITY:-Rovaniemi, Finland}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-changeme-dev-secret}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_ACCESS_TOKEN_EXPIRE_DAYS: ${JWT_ACCESS_TOKEN_EXPIRE_DAYS:-30}
+      SIGNUP_TOKEN_EXPIRE_HOURS: ${SIGNUP_TOKEN_EXPIRE_HOURS:-48}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_ID_DAY: ${STRIPE_PRICE_ID_DAY:-}
+      STRIPE_PRICE_ID_WEEK: ${STRIPE_PRICE_ID_WEEK:-}
+      STRIPE_PRICE_ID_MONTH: ${STRIPE_PRICE_ID_MONTH:-}
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+    # Runs pending migrations before every start so the schema is always current on boot.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      - backend
+    environment:
+      # Browser-facing URLs — these resolve on the developer's host machine (where the
+      # browser runs), not inside the docker network, so `localhost` is correct here.
+      REACT_APP_API_URL: http://localhost:8000
+      REACT_APP_WS_URL: ws://localhost:8000
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+    command: npm start
+
+volumes:
+  postgres_data:
