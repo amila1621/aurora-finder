@@ -12,6 +12,7 @@ from app.core.db import Base
 # modules' models (if/when they exist) should be imported the same way here.
 import app.modules.history.models  # noqa: F401
 import app.modules.auth.models  # noqa: F401
+import app.modules.embed.models  # noqa: F401
 
 # this is the Alembic Config object, which provides access to the values
 # within the .ini file in use.

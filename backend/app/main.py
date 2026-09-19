@@ -7,10 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.db import dispose_engine
 from app.core.scheduler import SnapshotScheduler
+from app.modules.admin.router import router as admin_router
 from app.modules.ai_chat.router import router as ai_chat_router
 from app.modules.auth.router import router as auth_router
 from app.modules.billing.router import router as billing_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.embed.router import router as embed_router
 from app.modules.history.router import router as history_router
 from app.modules.regional_aurora.router import router as regional_aurora_router
 from app.scheduler_job import run_tick
@@ -45,6 +47,8 @@ app.include_router(ai_chat_router)
 app.include_router(regional_aurora_router)
 app.include_router(auth_router)
 app.include_router(billing_router)
+app.include_router(embed_router)
+app.include_router(admin_router)
 
 
 @app.get("/api/health")

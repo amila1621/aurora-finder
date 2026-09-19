@@ -36,6 +36,10 @@ pytest tests/test_aurora_scorer.py::TestTiered::test_returns_default_when_none  
 Some tests (e.g. `test_history_repository.py`) hit a real Postgres using the `DB_*` env vars, with
 migrations applied first. Locally, `make dev` provides that DB on `localhost:5432`; CI
 (`.github/workflows/ci.yml`) uses a `postgres:16` service, runs `alembic upgrade head`, then `pytest`.
+**Gotcha:** a Homebrew Postgres may also listen on host `localhost:5432` and shadow the Docker one, so
+host-run `pytest`/`alembic` can silently hit that separate database (check with
+`select inet_server_addr(), version()`); migrations for the Docker DB run in the container on boot, and the
+image must be rebuilt (`docker compose up -d --build backend`) to pick up new migration files — only `app/` is mounted.
 There is no `conftest.py`/`pytest.ini`; async tests opt in with `pytestmark = pytest.mark.asyncio`.
 
 Frontend (inside `frontend/`):
@@ -139,6 +143,14 @@ logic), `schemas.py` (pydantic models), `router.py` (FastAPI routes) where appli
   cookie and passes the same nonce to Stripe as `client_reference_id`; `session-status`
   requires the cookie to match before minting anything, since the `session_id` in the
   redirect URL is not itself a secret (browser history, referer headers, proxy logs).
+- `embed` + `admin` — company tier. An admin grants a company (account_type `company`) a bulk
+  `plan="company"`, `source="admin_grant"` entitlement plus an `embed_keys` row (SHA-256-hashed key
+  shown once, domain allowlist, `revoked_at`); key validity follows the linked entitlement. The
+  iframe target `GET /embed/widget?key=` is server-rendered HTML (no React) so it can send a per-key
+  `frame-ancestors` CSP — that CSP is the domain enforcement. It never falls back to the fixture
+  snapshot. Provision via `POST /api/admin/company-grants` (header `X-Admin-Key`; `ADMIN_API_KEY`
+  unset = routes 404) or `docker compose exec backend python -m app.modules.embed.cli --email ...
+  --months N --domain example.com` (`--revoke KEY_ID` to disable). There is no admin UI yet.
 - `licensing` — superseded by `auth`/`billing` above (see its README); kept empty, not deleted,
   purely as a pointer. No other module imports it.
 

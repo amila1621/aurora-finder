@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     # Where Stripe Checkout redirects back to after payment
     FRONTEND_URL: str = "http://localhost:3000"
 
+    # Company tier. ADMIN_API_KEY gates /api/admin/*; empty disables those routes entirely (404).
+    # BACKEND_PUBLIC_URL is where the iframe embed snippet points (the backend serves /embed/widget).
+    ADMIN_API_KEY: str = ""
+    BACKEND_PUBLIC_URL: str = "http://localhost:8000"
+
     @property
     def database_url(self) -> str:
         auth = self.DB_USER
