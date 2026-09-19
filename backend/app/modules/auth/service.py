@@ -61,9 +61,14 @@ async def get_account_by_ws_ticket(raw_ticket: str | None, session: AsyncSession
 async def get_active_entitlement(account: Account | None, session: AsyncSession) -> Entitlement | None:
     if account is None:
         return None
+    now = datetime.now(UTC)
     result = await session.execute(
         select(Entitlement)
-        .where(Entitlement.account_id == account.id, Entitlement.expires_at > datetime.now(UTC))
+        .where(
+            Entitlement.account_id == account.id,
+            Entitlement.starts_at <= now,
+            Entitlement.expires_at > now,
+        )
         .order_by(Entitlement.expires_at.desc())
         .limit(1)
     )

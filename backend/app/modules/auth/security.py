@@ -56,7 +56,7 @@ def _encode(claims: dict[str, Any]) -> str:
     return jwt.encode(claims, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
-def _decode(token: str, expected_typ: Literal["access", "signup", "ws_ticket"]) -> dict[str, Any] | None:
+def _decode(token: str, expected_typ: Literal["access", "signup", "ws_ticket", "admin_session"]) -> dict[str, Any] | None:
     try:
         claims = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
     except jwt.PyJWTError:
@@ -115,3 +115,17 @@ def create_ws_ticket(account_id: int, email: str) -> str:
 
 def decode_ws_ticket(token: str) -> dict[str, Any] | None:
     return _decode(token, "ws_ticket")
+
+
+def create_admin_session_token(admin_id: int, csrf: str, hours: int) -> str:
+    """Session for the server-rendered admin UI (see modules/admin/ui.py). Distinct `typ`, so an
+    admin session can never authenticate as a user and vice versa. `csrf` is bound to the
+    session: forms must echo it back, and only the holder of the HttpOnly cookie ever sees it."""
+    now = datetime.now(UTC)
+    return _encode(
+        {"sub": str(admin_id), "csrf": csrf, "typ": "admin_session", "iat": now, "exp": now + timedelta(hours=hours)}
+    )
+
+
+def decode_admin_session_token(token: str) -> dict[str, Any] | None:
+    return _decode(token, "admin_session")

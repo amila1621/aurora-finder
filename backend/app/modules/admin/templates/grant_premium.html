@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Grant premium{% endblock %}
+{% block content %}
+<h1>Grant comped premium</h1>
+<p class="muted">Free access for a window you choose (press, partners, demos). No payment is recorded.</p>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="/admin/grants/premium" style="max-width:520px">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="email">User email</label>
+  <input id="email" name="email" type="text" required maxlength="255" value="{{ values.get('email', '') }}">
+  <label for="starts_at">Starts (UTC) — optional, defaults to now</label>
+  <input id="starts_at" name="starts_at" type="datetime-local" value="{{ values.get('starts_at', '') }}">
+  <label for="expires_at">Expires (UTC)</label>
+  <input id="expires_at" name="expires_at" type="datetime-local" required value="{{ values.get('expires_at', '') }}">
+  <div class="hint">A new user gets a one-time signup link on the next page.</div>
+  <div class="actions"><button type="submit">Grant premium</button><a href="/admin/">Cancel</a></div>
+</form>
+{% endblock %}

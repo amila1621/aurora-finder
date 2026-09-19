@@ -150,10 +150,17 @@ logic), `schemas.py` (pydantic models), `router.py` (FastAPI routes) where appli
   `frame-ancestors` CSP — that CSP is the domain enforcement. It never falls back to the fixture
   snapshot. Provision via `POST /api/admin/company-grants` (header `X-Admin-Key`; `ADMIN_API_KEY`
   unset = routes 404) or `docker compose exec backend python -m app.modules.embed.cli --email ...
-  --months N --domain example.com` (`--revoke KEY_ID` to disable). There is no admin UI yet. The same `require_admin` gate also serves comped premium:
+  --months N --domain example.com` (`--revoke KEY_ID` to disable). The same `require_admin` gate also serves comped premium:
   `POST /api/admin/premium-grants` (email + `expires_at`, optional `starts_at`; `plan="comped"`) returns a
   `signup_url` (`/create-password#token=…`, fragment-borne) while the account has no password, and
   `POST /api/admin/entitlements/{id}/end` ends any `admin_grant` entitlement (Stripe purchases are refused).
+  **Admin UI** (`/admin`, `admin/ui.py` + `admin/templates/`): server-rendered Jinja2, no JavaScript, its own
+  `admin_users` table (bcrypt; created only via `python -m app.modules.admin.cli create-user <name>`, never a
+  web signup). HttpOnly + `SameSite=Strict` cookie holding an `admin_session` JWT with a per-session CSRF
+  token that every POST must echo; the admin row is re-checked each request so disabling one cuts them off
+  immediately. Off unless `ADMIN_UI_ENABLED=true` (all routes 404), optional `ADMIN_ALLOWED_IPS`, in-memory
+  login throttle. Secrets (embed keys, signup links) are shown once on the result page. Forms are parsed by
+  hand (`ui_auth.read_form`) to avoid a python-multipart dependency.
 - `licensing` — superseded by `auth`/`billing` above (see its README); kept empty, not deleted,
   purely as a pointer. No other module imports it.
 

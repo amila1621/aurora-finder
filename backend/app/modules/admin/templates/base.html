@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{% block title %}Admin{% endblock %} · AuroraInt Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1020;color:#e5e7eb;font-size:14px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 20px;background:#111827;border-bottom:1px solid #312e81}
+header .brand{font-weight:700;color:#a78bfa}
+nav{display:flex;gap:14px;flex-wrap:wrap;flex:1}
+a{color:#a78bfa;text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:1100px;margin:0 auto;padding:22px 20px}
+h1{font-size:20px;margin:0 0 16px}h2{font-size:15px;margin:22px 0 8px;color:#c4b5fd}
+.flash{background:#14532d;border:1px solid #166534;border-radius:8px;padding:9px 12px;margin-bottom:14px}
+.error{background:#7f1d1d;border:1px solid #991b1b;border-radius:8px;padding:9px 12px;margin-bottom:14px}
+.warn{background:#78350f;border:1px solid #92400e;border-radius:8px;padding:9px 12px;margin:12px 0}
+table{width:100%;border-collapse:collapse;background:#111827;border:1px solid #1f2937;border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #1f2937;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#9ca3af;background:#0f172a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card{background:#111827;border:1px solid #312e81;border-radius:10px;padding:14px}
+.card b{display:block;font-size:26px;margin-top:4px}
+form.inline{display:inline}
+label{display:block;margin:12px 0 4px;color:#c4b5fd;font-size:12px}
+input[type=text],input[type=password],input[type=number],input[type=datetime-local],textarea{width:100%;background:#0f172a;color:#fff;border:1px solid #374151;border-radius:6px;padding:8px 10px;font:inherit}
+textarea{min-height:90px}
+.hint{color:#9ca3af;font-size:12px;margin-top:3px}
+button,.btn{background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;display:inline-block}
+button.danger,.btn.danger{background:#b91c1c}button.ghost,.btn.ghost{background:#1f2937}
+button.link{background:none;padding:0;color:#a78bfa;font-weight:400}
+.actions{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;background:#1f2937}
+.pill.ok{background:#14532d}.pill.bad{background:#7f1d1d}.pill.mid{background:#78350f}
+code,.secret{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.secret{display:block;background:#020617;border:1px solid #4c1d95;border-radius:6px;padding:10px;word-break:break-all;user-select:all;margin-top:4px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:6px 14px;margin:0}dt{color:#9ca3af}dd{margin:0}
+.pager{margin-top:12px;display:flex;gap:14px}.muted{color:#9ca3af}
+.login{max-width:360px;margin:12vh auto 0}
+</style>
+</head>
+<body>
+{% if admin %}
+<header>
+  <span class="brand">AuroraInt Admin</span>
+  <nav>
+    <a href="/admin/">Overview</a>
+    <a href="/admin/accounts">Accounts</a>
+    <a href="/admin/entitlements">Entitlements</a>
+    <a href="/admin/embed-keys">Embed keys</a>
+    <a href="/admin/grants/premium">Grant premium</a>
+    <a href="/admin/grants/company">Grant company</a>
+  </nav>
+  <form class="inline" method="post" action="/admin/logout">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="ghost" type="submit">Sign out ({{ admin.user.username }})</button>
+  </form>
+</header>
+{% endif %}
+<main>
+{% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

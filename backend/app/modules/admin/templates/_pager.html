@@ -1,0 +1,7 @@
+{% if prev_url or next_url %}
+<div class="pager">
+  {% if prev_url %}<a href="{{ prev_url }}">&larr; Newer</a>{% endif %}
+  <span class="muted">Page {{ page }}</span>
+  {% if next_url %}<a href="{{ next_url }}">Older &rarr;</a>{% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Entitlements{% endblock %}
+{% block content %}
+<h1>Entitlements</h1>
+<p class="muted">
+  Showing: <b>{{ state }}</b> &middot;
+  {% if state == "active" %}<a href="/admin/entitlements?state=all">show all</a>{% else %}<a href="/admin/entitlements">show active only</a>{% endif %}
+</p>
+<table>
+  <tr><th>ID</th><th>Account</th><th>Plan</th><th>Source</th><th>Starts</th><th>Expires</th><th>State</th><th></th></tr>
+  {% for ent, email in rows %}
+  <tr>
+    <td>{{ ent.id }}</td>
+    <td>{{ email }}</td>
+    <td>{{ ent.plan }}</td>
+    <td>{{ ent.source }}</td>
+    <td>{{ ent.starts_at|dt }}</td>
+    <td>{{ ent.expires_at|dt }}</td>
+    <td>
+      {% if ent.expires_at <= now %}<span class="pill">ended</span>
+      {% elif ent.starts_at > now %}<span class="pill mid">scheduled</span>
+      {% else %}<span class="pill ok">active</span>{% endif %}
+    </td>
+    <td>{% if ent.source == "admin_grant" and ent.expires_at > now %}<a href="/admin/entitlements/{{ ent.id }}/end">End&hellip;</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">Nothing here.</td></tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

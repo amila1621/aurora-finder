@@ -51,6 +51,14 @@ class Settings(BaseSettings):
     ADMIN_API_KEY: str = ""
     BACKEND_PUBLIC_URL: str = "http://localhost:8000"
 
+    # Server-rendered admin UI (/admin). Off by default: every /admin route 404s until enabled.
+    # ADMIN_ALLOWED_IPS is an optional comma-separated list of IPs/CIDRs (empty = any). Behind a
+    # reverse proxy the client address the app sees is the proxy's, so prefer enforcing it there.
+    ADMIN_UI_ENABLED: bool = False
+    ADMIN_ALLOWED_IPS: str = ""
+    ADMIN_SESSION_HOURS: int = 8
+    ADMIN_COOKIE_SECURE: bool = True
+
     @property
     def database_url(self) -> str:
         auth = self.DB_USER

@@ -10,7 +10,6 @@ from app.core.config import settings
 from app.core.db import get_session
 from app.modules.admin import service as admin_service
 from app.modules.admin.dependencies import require_admin
-from app.modules.auth import security
 from app.modules.embed import service
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -99,10 +98,7 @@ async def create_premium_grant(
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    signup_url = None
-    if account.password_hash is None:
-        token = security.create_signup_token(account.id, account.email)
-        signup_url = f"{settings.FRONTEND_URL.rstrip('/')}/create-password#token={token}"
+    signup_url = admin_service.signup_url_for(account)
     return PremiumGrantResponse(
         account_id=account.id,
         entitlement_id=entitlement.id,

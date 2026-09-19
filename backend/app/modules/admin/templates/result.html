@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<dl>
+  {% for label, value in summary %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+</dl>
+{% if note %}<p class="muted">{{ note }}</p>{% endif %}
+{% if secrets %}
+<div class="warn"><b>Copy these now.</b> They are shown only once and can't be recovered from this page later.</div>
+{% for label, value in secrets %}
+<h2>{{ label }}</h2>
+<span class="secret">{{ value }}</span>
+{% endfor %}
+{% endif %}
+<div class="actions"><a class="btn ghost" href="{{ back_url }}">Done</a></div>
+{% endblock %}

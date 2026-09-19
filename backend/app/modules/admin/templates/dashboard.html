@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<div class="cards">
+  <div class="card"><span class="muted">Accounts</span><b>{{ accounts }}</b></div>
+  <div class="card"><span class="muted">Live embed keys</span><b>{{ live_keys }}</b></div>
+  {% for plan, n in by_plan %}
+  <div class="card"><span class="muted">Active &middot; {{ plan }}</span><b>{{ n }}</b></div>
+  {% else %}
+  <div class="card"><span class="muted">Active entitlements</span><b>0</b></div>
+  {% endfor %}
+</div>
+<h2>Quick actions</h2>
+<div class="actions">
+  <a class="btn" href="/admin/grants/premium">Grant comped premium</a>
+  <a class="btn" href="/admin/grants/company">Grant company access</a>
+</div>
+{% endblock %}

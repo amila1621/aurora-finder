@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Grant company{% endblock %}
+{% block content %}
+<h1>Grant company access</h1>
+<p class="muted">A bulk access period plus an embed key for the aurora widgets, locked to the domains you list.</p>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="/admin/grants/company" style="max-width:520px">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="email">Company contact email</label>
+  <input id="email" name="email" type="text" required maxlength="255" value="{{ values.get('email', '') }}">
+  <label for="label">Label (optional)</label>
+  <input id="label" name="label" type="text" maxlength="120" value="{{ values.get('label', '') }}">
+  <label for="months">Months (1–36)</label>
+  <input id="months" name="months" type="number" min="1" max="36" required value="{{ values.get('months', '3') }}">
+  <label for="domains">Allowed domains (one per line or comma-separated)</label>
+  <textarea id="domains" name="domains" required>{{ values.get('domains', '') }}</textarea>
+  <div class="hint">e.g. <code>example.com</code> and <code>*.example.com</code> (the wildcard covers subdomains only, not the bare domain). <code>localhost</code> is allowed for testing.</div>
+  <div class="actions"><button type="submit">Grant access</button><a href="/admin/">Cancel</a></div>
+</form>
+{% endblock %}

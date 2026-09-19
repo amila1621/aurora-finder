@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Embed keys{% endblock %}
+{% block content %}
+<h1>Embed keys</h1>
+<table>
+  <tr><th>ID</th><th>Company</th><th>Label</th><th>Key</th><th>Domains</th><th>Expires</th><th>Status</th><th></th></tr>
+  {% for key, ent, email, status in rows %}
+  <tr>
+    <td>{{ key.id }}</td>
+    <td>{{ email }}</td>
+    <td>{{ key.label or "—" }}</td>
+    <td><code>{{ key.key_prefix }}…</code></td>
+    <td>{{ key.allowed_domains|join(", ") }}</td>
+    <td>{{ ent.expires_at|dt }}</td>
+    <td><span class="pill {% if status == 'active' %}ok{% elif status == 'not_started' %}mid{% else %}bad{% endif %}">{{ status|replace("_", " ") }}</span></td>
+    <td>{% if status == "active" %}<a href="/admin/embed-keys/{{ key.id }}/revoke">Revoke&hellip;</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No embed keys yet.</td></tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

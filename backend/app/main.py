@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.db import dispose_engine
 from app.core.scheduler import SnapshotScheduler
 from app.modules.admin.router import router as admin_router
+from app.modules.admin.ui import router as admin_ui_router
 from app.modules.ai_chat.router import router as ai_chat_router
 from app.modules.auth.router import router as auth_router
 from app.modules.billing.router import router as billing_router
@@ -49,6 +50,7 @@ app.include_router(auth_router)
 app.include_router(billing_router)
 app.include_router(embed_router)
 app.include_router(admin_router)
+app.include_router(admin_ui_router)
 
 
 @app.get("/api/health")

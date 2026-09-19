@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<h1>Accounts</h1>
+<form method="get" action="/admin/accounts" class="actions" style="margin:0 0 14px">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search email" maxlength="100" style="max-width:320px">
+  <button type="submit">Search</button>
+  {% if q %}<a href="/admin/accounts">Clear</a>{% endif %}
+</form>
+<table>
+  <tr><th>ID</th><th>Email</th><th>Type</th><th>Password</th><th>Premium until</th><th>Created</th><th></th></tr>
+  {% for account, active_until in rows %}
+  <tr>
+    <td>{{ account.id }}</td>
+    <td>{{ account.email }}</td>
+    <td>{{ account.account_type }}</td>
+    <td>{% if account.password_hash %}<span class="pill ok">set</span>{% else %}<span class="pill mid">not set</span>{% endif %}</td>
+    <td>{% if active_until %}{{ active_until|dt }}{% else %}<span class="muted">free</span>{% endif %}</td>
+    <td>{{ account.created_at|dt }}</td>
+    <td>
+      {% if not account.password_hash %}
+      <form class="inline" method="post" action="/admin/accounts/{{ account.id }}/signup-link">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="link" type="submit">New signup link</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">No accounts{% if q %} match that search{% endif %}.</td></tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

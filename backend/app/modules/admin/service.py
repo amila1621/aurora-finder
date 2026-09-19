@@ -7,6 +7,8 @@ from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
+from app.modules.auth import security
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import Account, Entitlement
 
@@ -52,3 +54,12 @@ async def end_entitlement(
         entitlement.expires_at = now
         await session.commit()
     return "ended"
+
+
+def signup_url_for(account: Account) -> str | None:
+    """Link for setting a first password, or None if the account already has one. The token rides
+    in the URL fragment, so it never reaches server logs or Referer headers."""
+    if account.password_hash is not None:
+        return None
+    token = security.create_signup_token(account.id, account.email)
+    return f"{settings.FRONTEND_URL.rstrip('/')}/create-password#token={token}"
