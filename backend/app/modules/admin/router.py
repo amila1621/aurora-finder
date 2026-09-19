@@ -3,12 +3,14 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_session
+from app.modules.admin import service as admin_service
 from app.modules.admin.dependencies import require_admin
+from app.modules.auth import security
 from app.modules.embed import service
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -63,3 +65,60 @@ async def revoke_embed_key(key_id: int, session: AsyncSession = Depends(get_sess
     if not await service.revoke_key(session, key_id):
         raise HTTPException(status_code=404, detail="Embed key not found")
     return RevokeResponse(revoked=True)
+
+
+class PremiumGrantRequest(BaseModel):
+    email: EmailStr
+    starts_at: AwareDatetime | None = None  # defaults to now
+    expires_at: AwareDatetime
+
+
+class PremiumGrantResponse(BaseModel):
+    account_id: int
+    entitlement_id: int
+    email: str
+    starts_at: datetime
+    expires_at: datetime
+    has_password: bool
+    # Present only while the account has no password yet: a link the user opens to set one.
+    # The token rides in the URL fragment so it never reaches server logs or Referer headers.
+    signup_url: str | None
+
+
+class EndEntitlementResponse(BaseModel):
+    ended: bool
+
+
+@router.post("/premium-grants", response_model=PremiumGrantResponse)
+async def create_premium_grant(
+    body: PremiumGrantRequest, session: AsyncSession = Depends(get_session)
+) -> PremiumGrantResponse:
+    try:
+        account, entitlement = await admin_service.grant_premium(
+            session, body.email, body.starts_at, body.expires_at
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    signup_url = None
+    if account.password_hash is None:
+        token = security.create_signup_token(account.id, account.email)
+        signup_url = f"{settings.FRONTEND_URL.rstrip('/')}/create-password#token={token}"
+    return PremiumGrantResponse(
+        account_id=account.id,
+        entitlement_id=entitlement.id,
+        email=account.email,
+        starts_at=entitlement.starts_at,
+        expires_at=entitlement.expires_at,
+        has_password=account.password_hash is not None,
+        signup_url=signup_url,
+    )
+
+
+@router.post("/entitlements/{entitlement_id}/end", response_model=EndEntitlementResponse)
+async def end_entitlement(entitlement_id: int, session: AsyncSession = Depends(get_session)) -> EndEntitlementResponse:
+    outcome = await admin_service.end_entitlement(session, entitlement_id)
+    if outcome == "not_found":
+        raise HTTPException(status_code=404, detail="Entitlement not found")
+    if outcome == "not_admin_grant":
+        raise HTTPException(status_code=409, detail="Only admin-granted entitlements can be ended here")
+    return EndEntitlementResponse(ended=True)

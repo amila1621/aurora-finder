@@ -150,7 +150,10 @@ logic), `schemas.py` (pydantic models), `router.py` (FastAPI routes) where appli
   `frame-ancestors` CSP — that CSP is the domain enforcement. It never falls back to the fixture
   snapshot. Provision via `POST /api/admin/company-grants` (header `X-Admin-Key`; `ADMIN_API_KEY`
   unset = routes 404) or `docker compose exec backend python -m app.modules.embed.cli --email ...
-  --months N --domain example.com` (`--revoke KEY_ID` to disable). There is no admin UI yet.
+  --months N --domain example.com` (`--revoke KEY_ID` to disable). There is no admin UI yet. The same `require_admin` gate also serves comped premium:
+  `POST /api/admin/premium-grants` (email + `expires_at`, optional `starts_at`; `plan="comped"`) returns a
+  `signup_url` (`/create-password#token=…`, fragment-borne) while the account has no password, and
+  `POST /api/admin/entitlements/{id}/end` ends any `admin_grant` entitlement (Stripe purchases are refused).
 - `licensing` — superseded by `auth`/`billing` above (see its README); kept empty, not deleted,
   purely as a pointer. No other module imports it.
 

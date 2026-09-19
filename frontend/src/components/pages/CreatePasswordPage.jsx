@@ -8,7 +8,13 @@ const POLL_INTERVAL_MS = 1500;
 const MAX_POLLS = 10;
 
 /**
- * Landing page for Stripe Checkout's success_url. The webhook that actually creates the
+ * Landing page for two entry points:
+ *  - Stripe Checkout's success_url (`?session_id=...`), described below.
+ *  - An admin-issued comped-premium link (`#token=<signup token>`): the token is already in hand,
+ *    so skip the polling and show the form. It's in the URL fragment (never sent to the server or
+ *    in Referer headers) and is scrubbed from the address bar as soon as it's read.
+ *
+ * Stripe flow: The webhook that actually creates the
  * account/entitlement runs async, server-to-server, so this page can load before that
  * webhook has landed — it polls GET /api/billing/session-status until the entitlement
  * shows up (or times out), then shows the "create your password" form.
@@ -19,14 +25,22 @@ function CreatePasswordPage() {
   const navigate = useNavigate();
   const { setPasswordAndLogin } = useAuth();
 
-  const [status, setStatus] = useState('pending'); // 'pending' | 'ready' | 'already' | 'error'
-  const [signupToken, setSignupToken] = useState(null);
+  // Read once, at first render: the effect below scrubs the fragment, and StrictMode runs effects twice.
+  const [fragmentToken] = useState(() => new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token'));
+
+  const [status, setStatus] = useState(fragmentToken ? 'ready' : 'pending'); // 'pending' | 'ready' | 'already' | 'error'
+  const [signupToken, setSignupToken] = useState(fragmentToken);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const pollsRef = useRef(0);
 
   useEffect(() => {
+    if (fragmentToken) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return undefined;
+    }
+
     if (!sessionId) {
       setStatus('error');
       setError('Missing checkout session — please start from the pricing page.');
@@ -70,7 +84,7 @@ function CreatePasswordPage() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [sessionId]);
+  }, [sessionId, fragmentToken]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
