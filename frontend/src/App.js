@@ -105,7 +105,7 @@ function Dashboard() {
 
       <main className="flex-1 overflow-auto pb-20 md:pb-1">
         <div className="hidden md:block">
-          <DesktopDashboard snapshot={snapshot} tier={tier} />
+          <DesktopDashboard snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />
         </div>
         <div className="md:hidden">
           {renderPage(currentPage, snapshot, tier, mapInitialOffset)}
