@@ -7,7 +7,7 @@
   {% for key, ent, email, status in rows %}
   <tr>
     <td>{{ key.id }}</td>
-    <td>{{ email }}</td>
+    <td><a href="/admin/companies/{{ ent.account_id }}">{{ email }}</a></td>
     <td>{{ key.label or "—" }}</td>
     <td><code>{{ key.key_prefix }}…</code></td>
     <td>{{ key.allowed_domains|join(", ") }}</td>

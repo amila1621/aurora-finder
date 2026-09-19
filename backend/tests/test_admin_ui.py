@@ -280,6 +280,67 @@ class TestCompanyGrantUi:
         assert payload not in listing.text and "&lt;script&gt;" in listing.text
 
 
+# ------------------------------------------------------------------ company detail + issue key
+
+
+async def _company_id(db, email):
+    return (await db.execute(select(Account.id).where(Account.email == email))).scalar_one()
+
+
+class TestCompanyDetailUi:
+    async def test_list_and_detail_show_company_info(self, client, db, logged_in):
+        await _post(client, "/admin/grants/company", logged_in, email=EMAILS["company"], months="2", domains="example.com", label="Acme Tours")
+        listing = await client.get("/admin/companies")
+        account_id = await _company_id(db, EMAILS["company"])
+        assert EMAILS["company"] in listing.text and f"/admin/companies/{account_id}" in listing.text
+
+        detail = await client.get(f"/admin/companies/{account_id}")
+        assert detail.status_code == 200
+        assert "Acme Tours" in detail.text and "example.com" in detail.text and "aik_" in detail.text
+        assert "YOUR_EMBED_KEY" in detail.text  # placeholder snippets only, never a real key
+        assert "widget=forecast" in detail.text and "widget=weather" in detail.text
+
+    async def test_grant_result_links_to_detail(self, client, db, logged_in):
+        res = await _post(client, "/admin/grants/company", logged_in, email=EMAILS["company"], months="1", domains="example.com")
+        assert f"/admin/companies/{await _company_id(db, EMAILS['company'])}" in res.text
+
+    async def test_non_company_account_redirects(self, client, db, logged_in):
+        await _post(client, "/admin/grants/premium", logged_in, email=EMAILS["premium"], expires_at=_future(10))
+        account_id = await _company_id(db, EMAILS["premium"])
+        res = await client.get(f"/admin/companies/{account_id}")
+        assert res.status_code == 303 and res.headers["location"].endswith("done=not_company")
+        assert (await client.get("/admin/companies/999999999")).status_code == 303
+
+    async def test_issue_key_shows_new_working_code_once(self, client, db, logged_in):
+        first = await _post(client, "/admin/grants/company", logged_in, email=EMAILS["company"], months="1", domains="example.com")
+        old_key = _secret_key(first.text)
+        account_id = await _company_id(db, EMAILS["company"])
+
+        res = await _post(client, f"/admin/companies/{account_id}/keys", logged_in, domains="new.example.com", label="Second site")
+        assert res.status_code == 200 and "New embed key issued" in res.text
+        new_key = _secret_key(res.text)
+        assert new_key != old_key
+        assert res.text.count("widget=forecast") >= 1
+        resolved = await embed_service.resolve_key(db, new_key)
+        assert resolved is not None and resolved[0].allowed_domains == ["new.example.com"] and resolved[0].label == "Second site"
+        assert await embed_service.resolve_key(db, old_key) is not None  # old key untouched
+
+        detail = await client.get(f"/admin/companies/{account_id}")
+        assert new_key not in detail.text and old_key not in detail.text
+
+    async def test_issue_key_bad_domain_rerenders(self, client, db, logged_in):
+        await _post(client, "/admin/grants/company", logged_in, email=EMAILS["company"], months="1", domains="example.com")
+        account_id = await _company_id(db, EMAILS["company"])
+        res = await _post(client, f"/admin/companies/{account_id}/keys", logged_in, domains="https://evil.com")
+        assert res.status_code == 422 and "invalid domain" in res.text
+
+    async def test_issue_key_requires_csrf(self, client, db, logged_in):
+        await _post(client, "/admin/grants/company", logged_in, email=EMAILS["company"], months="1", domains="example.com")
+        account_id = await _company_id(db, EMAILS["company"])
+        res = await client.post(f"/admin/companies/{account_id}/keys", data={"csrf": "wrong", "domains": "example.com"})
+        assert res.status_code in (400, 403)
+
+
 # ------------------------------------------------------------------ lists and actions
 
 

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+<h1>Companies</h1>
+<table>
+  <tr><th>ID</th><th>Email</th><th>Company access until</th><th>Live keys</th><th>Created</th><th></th></tr>
+  {% for account, active_until, keys in rows %}
+  <tr>
+    <td>{{ account.id }}</td>
+    <td>{{ account.email }}</td>
+    <td>{% if active_until %}{{ active_until|dt }}{% else %}<span class="pill bad">none active</span>{% endif %}</td>
+    <td>{{ keys }}</td>
+    <td>{{ account.created_at|dt }}</td>
+    <td><a href="/admin/companies/{{ account.id }}">Details &amp; widget code</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No companies yet. <a href="/admin/grants/company">Grant company access</a>.</td></tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

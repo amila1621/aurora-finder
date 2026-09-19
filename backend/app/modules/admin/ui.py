@@ -35,6 +35,7 @@ MESSAGES = {
     "revoked": "Embed key revoked.",
     "not_admin_grant": "Only admin-granted entitlements can be ended here (Stripe purchases go through Stripe).",
     "not_found": "That item no longer exists.",
+    "not_company": "That account isn't a company account.",
     "already_has_password": "That account already has a password — no signup link needed.",
     "signed_out": "Signed out.",
 }
@@ -226,6 +227,132 @@ async def embed_keys_page(request: Request, ctx: AdminContext = Depends(require_
     return render(request, "embed_keys.html", {"rows": view, **_pager(request, page, len(rows) > PAGE_SIZE)}, ctx)
 
 
+@router.get("/companies", response_class=HTMLResponse)
+async def companies_page(request: Request, ctx: AdminContext = Depends(require_admin_ui), session: AsyncSession = Depends(get_session)):
+    now = datetime.now(UTC)
+    page = _page(request)
+    active_until = (
+        select(Entitlement.account_id, func.max(Entitlement.expires_at).label("active_until"))
+        .where(Entitlement.plan == "company", *_active(now))
+        .group_by(Entitlement.account_id)
+        .subquery()
+    )
+    key_counts = (
+        select(Entitlement.account_id, func.count(EmbedKey.id).label("live_keys"))
+        .join(EmbedKey, EmbedKey.entitlement_id == Entitlement.id)
+        .where(EmbedKey.revoked_at.is_(None))
+        .group_by(Entitlement.account_id)
+        .subquery()
+    )
+    stmt = (
+        select(Account, active_until.c.active_until, func.coalesce(key_counts.c.live_keys, 0))
+        .outerjoin(active_until, active_until.c.account_id == Account.id)
+        .outerjoin(key_counts, key_counts.c.account_id == Account.id)
+        .where(Account.account_type == "company")
+        .order_by(Account.id.desc())
+        .limit(PAGE_SIZE + 1)
+        .offset((page - 1) * PAGE_SIZE)
+    )
+    rows = (await session.execute(stmt)).all()
+    return render(request, "companies.html", {"rows": rows[:PAGE_SIZE], **_pager(request, page, len(rows) > PAGE_SIZE)}, ctx)
+
+
+async def _company_detail(session: AsyncSession, account_id: int):
+    account = await session.get(Account, account_id)
+    if account is None or account.account_type != "company":
+        return None
+    ents = (
+        (
+            await session.execute(
+                select(Entitlement).where(Entitlement.account_id == account_id, Entitlement.plan == "company").order_by(Entitlement.id.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    keys = (
+        await session.execute(
+            select(EmbedKey, Entitlement)
+            .join(Entitlement, Entitlement.id == EmbedKey.entitlement_id)
+            .where(Entitlement.account_id == account_id)
+            .order_by(EmbedKey.id.desc())
+        )
+    ).all()
+    return account, ents, [(key, ent, embed_service.key_status(key, ent)) for key, ent in keys]
+
+
+def _snippets(raw_key: str) -> list[tuple[str, str]]:
+    return [
+        (f"{widget} widget", embed_service.embed_snippet(raw_key, settings.BACKEND_PUBLIC_URL, widget))
+        for widget in embed_service.WIDGET_SIZES
+    ]
+
+
+def _company_page(request: Request, ctx: AdminContext, detail: tuple, values: dict, **extra: object) -> HTMLResponse:
+    account, ents, keys = detail
+    context = {
+        "account": account,
+        "ents": ents,
+        "keys": keys,
+        "now": datetime.now(UTC),
+        "snippets": _snippets("YOUR_EMBED_KEY"),
+        "values": values,
+        **extra,
+    }
+    return render(request, "company_detail.html", context, ctx, status_code=422 if "error" in extra else 200)
+
+
+@router.get("/companies/{account_id}", response_class=HTMLResponse)
+async def company_detail(account_id: int, request: Request, ctx: AdminContext = Depends(require_admin_ui), session: AsyncSession = Depends(get_session)):
+    detail = await _company_detail(session, account_id)
+    if detail is None:
+        return _redirect("/admin/companies?done=not_company")
+    keys = detail[2]
+    latest = keys[0][0] if keys else None
+    values = {"domains": "\n".join(latest.allowed_domains), "label": latest.label or ""} if latest else {}
+    return _company_page(request, ctx, detail, values)
+
+
+@router.post("/companies/{account_id}/keys", response_class=HTMLResponse)
+async def company_issue_key(account_id: int, request: Request, ctx: AdminContext = Depends(require_admin_ui), session: AsyncSession = Depends(get_session)):
+    form = await read_form(request)
+    check_csrf(ctx, form)
+    detail = await _company_detail(session, account_id)
+    if detail is None:
+        return _redirect("/admin/companies?done=not_company")
+    account, ents, _ = detail
+    domains = [d for d in re.split(r"[\s,]+", form.get("domains", "").strip()) if d]
+    label = form.get("label", "").strip()[:120] or None
+    try:
+        if not ents:
+            raise ValueError("This company has no company entitlement to attach a key to")
+        issued = await embed_service.issue_key(session, ents[0].id, domains, label)
+        if issued is None:
+            raise ValueError("The company's latest entitlement isn't an admin-granted company plan")
+    except ValueError as exc:
+        return _company_page(request, ctx, detail, form, error=str(exc))
+    embed_key, raw_key = issued
+    _audit(ctx, "issue_embed_key", account=account.id, entitlement=ents[0].id, key=embed_key.id)
+    return render(
+        request,
+        "result.html",
+        {
+            "title": "New embed key issued",
+            "summary": [
+                ("Company account", account.email),
+                ("Label", label or "—"),
+                ("Allowed domains", ", ".join(embed_key.allowed_domains)),
+                ("Expires", _fmt_dt(ents[0].expires_at)),
+                ("Embed key id", f"#{embed_key.id} ({embed_key.key_prefix}…)"),
+            ],
+            "secrets": [("Embed key", raw_key)] + _snippets(raw_key),
+            "note": None,
+            "back_url": f"/admin/companies/{account.id}",
+        },
+        ctx,
+    )
+
+
 # ---------------------------------------------------------------- grants (results show secrets once)
 
 
@@ -316,10 +443,7 @@ async def company_submit(request: Request, ctx: AdminContext = Depends(require_a
         return render(request, "grant_company.html", {"values": form, "error": str(exc)}, ctx, status_code=422)
 
     _audit(ctx, "grant_company", account=grant.account.id, entitlement=grant.entitlement.id, key=grant.embed_key.id)
-    snippets = [
-        (f"{widget} widget", embed_service.embed_snippet(grant.raw_key, settings.BACKEND_PUBLIC_URL, widget))
-        for widget in embed_service.WIDGET_SIZES
-    ]
+    snippets = _snippets(grant.raw_key)
     return render(
         request,
         "result.html",
@@ -334,7 +458,7 @@ async def company_submit(request: Request, ctx: AdminContext = Depends(require_a
             ],
             "secrets": [("Embed key", grant.raw_key)] + snippets,
             "note": None,
-            "back_url": "/admin/embed-keys",
+            "back_url": f"/admin/companies/{grant.account.id}",
         },
         ctx,
     )

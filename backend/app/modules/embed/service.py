@@ -115,6 +115,29 @@ async def grant_company(
     return CompanyGrant(account=account, entitlement=entitlement, embed_key=embed_key, raw_key=raw_key)
 
 
+async def issue_key(
+    session: AsyncSession, entitlement_id: int, domains: list[str], label: str | None = None
+) -> tuple[EmbedKey, str] | None:
+    """Mints an additional embed key on an existing company entitlement (the original raw key
+    can't be recovered, so this is how a company gets fresh widget code). Returns None if the
+    entitlement isn't an admin-granted company one. Raises ValueError for bad domains."""
+    allowed = normalize_domains(domains)
+    entitlement = await session.get(Entitlement, entitlement_id)
+    if entitlement is None or entitlement.plan != "company" or entitlement.source != "admin_grant":
+        return None
+    raw_key = generate_key()
+    embed_key = EmbedKey(
+        entitlement_id=entitlement.id,
+        key_hash=hash_key(raw_key),
+        key_prefix=raw_key[: len(KEY_PREFIX) + 4],
+        label=label,
+        allowed_domains=allowed,
+    )
+    session.add(embed_key)
+    await session.commit()
+    return embed_key, raw_key
+
+
 async def resolve_key(session: AsyncSession, raw_key: str) -> tuple[EmbedKey, Entitlement] | None:
     result = await session.execute(
         select(EmbedKey, Entitlement)
