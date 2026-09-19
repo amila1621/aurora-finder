@@ -1,12 +1,4 @@
-"""POST /api/ai/chat — server-side Claude proxy for the dashboard chat panel.
-
-NOTE: this router is NOT yet wired into `app/main.py` (out of scope for this
-module per the task boundaries — `app/main.py` is backend-owned). Whoever owns
-`main.py` needs to add:
-
-    from app.modules.ai_chat.router import router as ai_chat_router
-    app.include_router(ai_chat_router)
-"""
+"""POST /api/ai/chat — server-side Claude proxy for the dashboard chat panel."""
 
 import logging
 
