@@ -25,15 +25,16 @@ import ConnectionStatus from './components/ui/ConnectionStatus';
 import MobileBottomNav from './components/ui/MobileBottomNav';
 import LoadingScreen from './components/ui/LoadingScreen';
 import TierBadge from './components/ui/TierBadge';
+import AuthButton from './components/ui/AuthButton';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
 function renderPage(currentPage, snapshot, tier, mapInitialOffset) {
   switch (currentPage) {
     case 'home':
-      return <HomePage snapshot={snapshot} />;
+      return <HomePage snapshot={snapshot} tier={tier} />;
     case 'aurora':
-      return <AuroraPage snapshot={snapshot} />;
+      return <AuroraPage snapshot={snapshot} tier={tier} />;
     case 'weather':
       return <WeatherPage snapshot={snapshot} />;
     case 'clouds':
@@ -47,7 +48,7 @@ function renderPage(currentPage, snapshot, tier, mapInitialOffset) {
     case 'map':
       return <AuroraMapPage tier={tier} initialOffset={mapInitialOffset} />;
     case 'ai':
-      return <AIAssistantPage snapshot={snapshot} />;
+      return <AIAssistantPage snapshot={snapshot} tier={tier} />;
     default:
       return <HomePage snapshot={snapshot} />;
   }
@@ -93,9 +94,12 @@ function Dashboard() {
 
           <ConnectionStatus connected={connected} usingFallback={usingFallback} lastUpdated={lastUpdated} />
 
-          <TierBadge tier={tier} />
-
           <KpBadge kp={kp} />
+
+          <div className="flex items-center gap-3 flex-shrink-0 ml-auto">
+            <TierBadge tier={tier} />
+            <AuthButton />
+          </div>
         </div>
       </header>
 

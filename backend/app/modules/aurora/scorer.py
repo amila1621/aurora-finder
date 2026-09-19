@@ -59,11 +59,13 @@ async def compute_aurora_score(
     """Top-level entry point for the aurora module: base heuristic + confidence
     + optional bounded AI adjustment, assembled into the canonical `AuroraScore`.
 
-    `ai_window_active` gates the AI call to the astronomical optimal-viewing
-    window (see `scheduler_job.py`) — aurora conditions don't change fast
-    enough to justify an AI call every ~50s tick around the clock, so outside
-    that window this behaves exactly like AI being unavailable: adjustment 0,
-    no rationale. Defaults to `True` so existing callers/tests are unaffected.
+    `ai_window_active` just gates whether the AI call is attempted at all — this module has
+    no notion of viewing windows or account tiers. `scheduler_job.py` now always passes the
+    default `True` (premium accounts get the AI adjustment around the clock); the free/premium
+    split happens downstream in `dashboard/service.py::build_free_snapshot_dict`, which knocks
+    free-tier snapshots back to the base score outside the optimal viewing window. When the AI
+    call isn't attempted (or fails/times out), this behaves like AI being unavailable:
+    adjustment 0, no rationale.
     """
     cloud_cover = weather.cloud_cover_pct if weather.cloud_cover_pct is not None else 50
 

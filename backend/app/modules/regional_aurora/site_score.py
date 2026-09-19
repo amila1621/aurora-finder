@@ -16,10 +16,22 @@ def compute_site_score(
     aurora_probability_pct: float | None,
     cloud_cover_pct: float | None,
     light_pollution: float | None,
+    is_dark: bool = True,
 ) -> int:
     """0-100. Missing inputs fall back to a neutral midpoint rather than
     zeroing out the whole score — matches `score_base()`'s existing
-    "missing data degrades gracefully, never crashes or zeroes out" rule."""
+    "missing data degrades gracefully, never crashes or zeroes out" rule.
+
+    `is_dark` is the one exception to that rule: it's not "missing data", it's a hard physical
+    fact. `aurora_probability_pct` (OVATION/Kp-band) describes geomagnetic activity, not local
+    visibility — the auroral oval can be very active directly overhead in broad daylight and
+    still be completely invisible from the ground. So when `is_dark` is `False`, the site truly
+    is not viewable right now regardless of how high probability/clarity/dark-sky scored, and
+    the function short-circuits to 0 rather than blending it in as one more weighted factor.
+    """
+    if not is_dark:
+        return 0
+
     probability_frac = (aurora_probability_pct if aurora_probability_pct is not None else 50) / 100
     cloud_clarity_frac = 1 - (cloud_cover_pct if cloud_cover_pct is not None else 50) / 100
     dark_sky_frac = 1 - (light_pollution if light_pollution is not None else 0.5)

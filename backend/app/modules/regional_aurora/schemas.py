@@ -11,6 +11,11 @@ class RegionalAuroraPoint(BaseModel):
     aurora_probability: int | None = None
     cloud_cover_pct: int | None = None
     light_pollution: float | None = None
+    # Whether this location is astronomically dark enough (sun < -18deg) at this point's time
+    # for the aurora to be visible at all — see site_score.py. `score` is already forced to 0
+    # when this is False; carried separately so the frontend can show *why* (e.g. "Daylight")
+    # rather than an unexplained 0.
+    is_dark: bool = True
 
 
 class RegionalAuroraMap(BaseModel):

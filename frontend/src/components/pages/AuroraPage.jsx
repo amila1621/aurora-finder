@@ -6,7 +6,7 @@ import KpForecastChart from '../ui/KpForecastChart';
 import AstronomyWidget from '../ui/AstronomyWidget';
 import { kpStatus } from '../ui/format';
 
-function AuroraPage({ snapshot }) {
+function AuroraPage({ snapshot, tier }) {
   const spaceWeather = snapshot?.space_weather;
   const aurora = snapshot?.aurora;
   const astronomy = snapshot?.astronomy;
@@ -31,7 +31,7 @@ function AuroraPage({ snapshot }) {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <AuroraScoreWidget aurora={aurora} />
+        <AuroraScoreWidget aurora={aurora} tier={tier} />
         <KpForecastChart forecast={spaceWeather?.kp_forecast} />
       </div>
 

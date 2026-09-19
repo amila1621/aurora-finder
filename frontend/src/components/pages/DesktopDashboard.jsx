@@ -11,8 +11,8 @@ import ChatPanel from '../ui/ChatPanel';
 import StatTile from '../ui/StatTile';
 import WindCompass from '../ui/WindCompass';
 import Gated from '../ui/Gated';
-import { Thermometer, Droplets, Cloud, Gauge, Eye, Clock } from 'lucide-react';
-import { fmt, fmtInt, kpStatus, formatClockTime } from '../ui/format';
+import { Thermometer, Droplets, Cloud, Gauge, Eye } from 'lucide-react';
+import { fmt, fmtInt, kpStatus } from '../ui/format';
 
 /**
  * Desktop: every widget renders together in one unified grid (not
@@ -44,30 +44,14 @@ export default function DesktopDashboard({ snapshot, tier }) {
             <div className="border-t border-slate-700/50 pt-2">
               <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />
             </div>
-            <div className="border-t border-slate-700/50 pt-2 space-y-1">
-              <div className="flex items-center justify-between bg-slate-800/60 rounded-lg px-2.5 py-1 text-[10px]">
-                <span className="flex items-center gap-1 text-gray-300"><Clock className="w-3 h-3" /> Mag. midnight</span>
-                <span className="font-semibold text-white whitespace-nowrap">{formatClockTime(astronomy?.magnetic_midnight_local)}</span>
-              </div>
-              <div className="flex items-center justify-between bg-slate-800/60 rounded-lg px-2.5 py-1 text-[10px]">
-                <span className="text-gray-300">Viewing window</span>
-                <Gated locked={locked} variant="inline">
-                  <span className="font-semibold text-purple-300 whitespace-nowrap">
-                    {formatClockTime(astronomy?.optimal_viewing_window?.start)}&ndash;{formatClockTime(astronomy?.optimal_viewing_window?.end)}
-                  </span>
-                </Gated>
-              </div>
-            </div>
           </div>
         </div>
         <div className="col-span-3">
-          <AuroraScoreWidget aurora={aurora} />
+          <AuroraScoreWidget aurora={aurora} tier={tier} />
         </div>
         <div className="col-span-5">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden h-full">
-            <div className="px-4 pt-4 pb-1">
-              <h3 className="text-sm font-bold text-white">Aurora Map — Lapland</h3>
-            </div>
+            
             <RegionalAuroraMap embedded tier={tier} />
           </div>
         </div>
@@ -85,7 +69,11 @@ export default function DesktopDashboard({ snapshot, tier }) {
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-4">
           <Gated locked={locked}>
-            <KpForecastChart forecast={spaceWeather?.kp_forecast} />
+            <KpForecastChart
+              forecast={spaceWeather?.kp_forecast}
+              magneticMidnight={astronomy?.magnetic_midnight_local}
+              viewingWindow={astronomy?.optimal_viewing_window}
+            />
           </Gated>
         </div>
         <div className="col-span-4">
@@ -93,7 +81,6 @@ export default function DesktopDashboard({ snapshot, tier }) {
             solarWind={spaceWeather?.solar_wind}
             xray={spaceWeather?.xray}
             flares={spaceWeather?.flares}
-            flaresLocked={locked}
           />
         </div>
         <div className="col-span-4">

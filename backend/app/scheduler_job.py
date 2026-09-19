@@ -46,16 +46,16 @@ async def run_tick() -> None:
     # kicking off the AI-touching tasks below costs no meaningful tick latency.
     astronomy = await get_astronomy(lat, lon, city, kp_value)
 
-    # The aurora score's Claude adjustment is gated to the astronomical
-    # optimal-viewing window — conditions don't change fast enough to justify
-    # calling Claude every ~50s tick around the clock, so outside the window
-    # it's skipped entirely (same graceful degradation as AI being
-    # unavailable). The regional map has no AI call at all — every factor
-    # there is a deterministic lookup (see regional_aurora/service.py).
+    # The aurora score's Claude adjustment now runs every tick (premium accounts get it
+    # around the clock, not just during the optimal viewing window). `ai_window_active` is
+    # still computed here — it's what `build_free_snapshot_dict` uses to knock free-tier
+    # snapshots back down to the base score outside the window, same as AI being unavailable.
+    # The regional map has no AI call at all — every factor there is a deterministic lookup
+    # (see regional_aurora/service.py).
     ai_window_active = is_within_viewing_window(astronomy.optimal_viewing_window, datetime.now(UTC))
 
     regional_task = asyncio.create_task(get_regional_scores(kp_value, astronomy.optimal_viewing_window))
-    aurora = await compute_aurora_score(kp_value, space_weather.solar_wind, weather, ai_window_active)
+    aurora = await compute_aurora_score(kp_value, space_weather.solar_wind, weather)
     webcams = await webcams_task
     regional_map, regional_hourly_time_tags, regional_per_location_clouds = await regional_task
     await regional_cache.set(regional_map.model_dump(mode="json"))
@@ -92,7 +92,7 @@ async def run_tick() -> None:
             await insert_webcam_observations(session, snapshot.generated_at, webcams)
 
     premium_json = snapshot.model_dump_json()
-    free_json = json.dumps(build_free_snapshot_dict(snapshot.model_dump(mode="json")))
+    free_json = json.dumps(build_free_snapshot_dict(snapshot.model_dump(mode="json"), ai_window_active))
     await manager.broadcast(premium_message=premium_json, free_message=free_json)
 
     regional_forecast = await forecast_task

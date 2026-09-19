@@ -2,7 +2,7 @@
 unreachable or returns no usable data for the requested location."""
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 
@@ -12,6 +12,19 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 10.0
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+
+# Open-Meteo's free tier enforces a DAILY request quota (confirmed live: "Daily API request
+# limit exceeded" — not a per-minute burst limit), and this data is genuinely cheap to go
+# stale on: it's called "hourly" cloud cover for a reason, so refetching every ~50s tick
+# (>1700 calls/day from this one endpoint alone) burns quota for no real freshness gain.
+# `_CLOUD_SERIES_REFETCH_INTERVAL` throttles fetches to roughly once per interval regardless
+# of tick frequency; `_STALE_CLOUD_SERIES_MAX_AGE` is the separate, longer-lived fallback used
+# when a fetch is actually attempted and fails (see `fetch_cloud_cover_forecast_series`) — a
+# failed fetch returns the last successful response rather than going straight to "no data",
+# as long as that response isn't old enough to be actively misleading.
+_CLOUD_SERIES_REFETCH_INTERVAL = timedelta(minutes=20)
+_STALE_CLOUD_SERIES_MAX_AGE = timedelta(hours=3)
+_last_good_cloud_series: tuple[datetime, list[str], list[list[float | None]]] | None = None
 
 CURRENT_PARAMS = "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,cloud_cover,pressure_msl,visibility"
 
@@ -126,10 +139,25 @@ async def fetch_cloud_cover_forecast_series(
     Returns `(hourly_time_tags, per_location_hourly_cloud_cover)`: `hourly_time_tags` is the
     shared UTC hour axis (all locations share it since request params are identical);
     `per_location_hourly_cloud_cover[i]` is that location's hourly cloud-cover array, in the
-    same order as `locations`. Empty/all-`None` on no locations or fetch failure.
+    same order as `locations`. Called every tick, but only actually hits the network at most
+    once per `_CLOUD_SERIES_REFETCH_INTERVAL` — see that constant's comment for why. On fetch
+    failure, falls back to the last successful response (if one exists and isn't stale beyond
+    `_STALE_CLOUD_SERIES_MAX_AGE`) rather than going straight to empty —
+    `nearest_hour_index`/`average_cloud_cover_in_window_batch` both match by absolute
+    timestamp, so a cached series from even an hour ago still lines up correctly against
+    "now"/future targets, just with slightly dated cloud data. Only genuinely empty (all-
+    `None`) when there is no locations input, or a fetch has never succeeded recently.
     """
+    global _last_good_cloud_series
+
     if not locations:
         return [], []
+
+    now = datetime.now(UTC)
+    if _last_good_cloud_series is not None:
+        fetched_at, cached_tags, cached_series = _last_good_cloud_series
+        if now - fetched_at < _CLOUD_SERIES_REFETCH_INTERVAL:
+            return cached_tags, cached_series
 
     params = {
         "latitude": ",".join(str(lat) for lat, _ in locations),
@@ -146,8 +174,18 @@ async def fetch_cloud_cover_forecast_series(
         entries = data if isinstance(data, list) else [data]
         hourly_time_tags = entries[0].get("hourly", {}).get("time", []) if entries else []
         per_location = [entry.get("hourly", {}).get("cloud_cover", []) for entry in entries]
+        _last_good_cloud_series = (now, hourly_time_tags, per_location)
         return hourly_time_tags, per_location
     except Exception as e:
+        if _last_good_cloud_series is not None:
+            fetched_at, hourly_time_tags, per_location = _last_good_cloud_series
+            age = now - fetched_at
+            if age <= _STALE_CLOUD_SERIES_MAX_AGE:
+                logger.warning(
+                    "Open-Meteo hourly forecast series fetch failed (%s) — serving %s-old cached series instead",
+                    e, age,
+                )
+                return hourly_time_tags, per_location
         logger.error("Open-Meteo hourly forecast series fetch failed: %s", e)
         return [], [[] for _ in locations]
 

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup, LayersControl, LayerGroup } from 'react-leaflet';
-import { MapPin, Loader2, AlertCircle, Star } from 'lucide-react';
+import { MapPin, Loader2, AlertCircle, Star, Sun } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import './RegionalAuroraMap.css';
 import { useRegionalAurora } from '../../hooks/useRegionalAurora';
 import { useRegionalAuroraForecast } from '../../hooks/useRegionalAuroraForecast';
 import { WEBCAM_PINS } from '../../config/webcamPins';
 import { scoreStatus } from './format';
-import Gated from './Gated';
-import ForecastTimeSlider from './ForecastTimeSlider';
+import ForecastTimeSlots from './ForecastTimeSlots';
+import PremiumUpsellPopup from './PremiumUpsellPopup';
 import ShareMapButton from './ShareMapButton';
 
 const CENTER = [67.5, 24];
@@ -33,6 +33,14 @@ function scoreHexColor(score) {
   return '#94a3b8'; // slate-400
 }
 
+// Distinct from every score color on purpose — a not-dark-enough point's score is always 0
+// (see backend site_score.py's `is_dark` gate), but rendering it the same dim gray as a
+// genuinely "very low, but still dark and technically viewable" point would hide *why* it's 0.
+// Blue reads as "sky", not "bad conditions". Note this covers real daylight AND the twilight
+// band above astronomical night's -18deg sun-elevation cutoff — right around dusk/dawn, most
+// of a night's locations can legitimately still be above that line, not just at noon.
+const TOO_BRIGHT_COLOR = '#38bdf8'; // sky-400
+
 // Brand purple outline on every marker, regardless of score, ties the map's
 // markers to the rest of the dashboard's purple-bordered card look.
 const MARKER_STROKE = '#c084fc'; // purple-400
@@ -43,7 +51,7 @@ const VALID_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
  * Live site-comparison score per discovered Finnish town, plotted on a
  * Leaflet map. Embed inside the desktop dashboard, or render standalone.
  *
- * `tier` gates the forecast slider + overlay layers (cloud cover, webcams) — the
+ * `tier` gates the forecast time-slots + overlay layers (cloud cover, webcams) — the
  * current-moment map itself (`points`, from `useRegionalAurora`) stays free and unconditional
  * regardless of tier; premium only adds on top of it, never replaces the free render path.
  */
@@ -54,11 +62,23 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
   const [selectedOffset, setSelectedOffset] = useState(
     VALID_OFFSETS.includes(initialOffset) ? initialOffset : 0
   );
+  const [showUpsell, setShowUpsell] = useState(false);
 
   const activeSnapshot = isPremium ? snapshots.find((s) => s.hours_ahead === selectedOffset) : null;
   // Always falls back to the free "now" points — free users, loading states, and any offset
   // that hasn't arrived yet all render exactly what the map renders today.
   const displayPoints = activeSnapshot ? activeSnapshot.points : points;
+  // Time-slot labels are pure client-side time math, so they're always real even for free
+  // users who never fetch forecast data at all — falls back to the current moment.
+  const slotsGeneratedAt = activeSnapshot?.generated_at ?? snapshots[0]?.generated_at ?? new Date().toISOString();
+
+  const handleSlotSelect = (offset) => {
+    if (!isPremium && offset !== 0) {
+      setShowUpsell(true);
+      return;
+    }
+    setSelectedOffset(offset);
+  };
 
   const shareUrl = `${window.location.origin}/?view=map${
     isPremium && selectedOffset ? `&offset=${selectedOffset}` : ''
@@ -68,7 +88,7 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
     : 'AuroraInt — live aurora map for Lapland';
 
   const content = (
-    <>
+    <div className="relative">
       <div className="flex items-center justify-between gap-2 px-4 pt-1 pb-1">
         {bestSpot ? (
           <p className="flex items-center gap-1.5 text-xs text-gray-300">
@@ -80,15 +100,6 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
         )}
         <ShareMapButton url={shareUrl} title={shareTitle} />
       </div>
-
-      <Gated locked={!isPremium} variant="inline" label="Forecast slider">
-        <ForecastTimeSlider
-          snapshots={snapshots}
-          generatedAt={snapshots[0]?.generated_at}
-          value={selectedOffset}
-          onChange={setSelectedOffset}
-        />
-      </Gated>
 
       {loading && points.length === 0 && (
         <div className="h-96 flex flex-col items-center justify-center gap-3 text-gray-300">
@@ -168,6 +179,7 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
               elsewhere (KpGaugeWidget, KpForecastChart). Cloud cover + webcam pins are the
               two real spatial overlays. */}
           {displayPoints.map((point) => {
+            const tooBright = point.is_dark === false;
             const status = scoreStatus(point.score);
             return (
               <CircleMarker
@@ -177,16 +189,22 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
                 pathOptions={{
                   color: MARKER_STROKE,
                   weight: 2,
-                  fillColor: scoreHexColor(point.score),
+                  fillColor: tooBright ? TOO_BRIGHT_COLOR : scoreHexColor(point.score),
                   fillOpacity: 0.85,
                 }}
               >
                 <Popup>
                   <div className="text-sm text-slate-100">
                     <div className="font-bold text-white">{point.city}</div>
-                    <div>
-                      Score: {point.score} ({status.label})
-                    </div>
+                    {tooBright ? (
+                      <div className="flex items-center gap-1 text-sky-300">
+                        <Sun className="w-3.5 h-3.5" /> Sky not dark enough to see aurora yet
+                      </div>
+                    ) : (
+                      <div>
+                        Score: {point.score} ({status.label})
+                      </div>
+                    )}
                     <div className="mt-1 space-y-0.5 text-xs text-slate-300">
                       <div>Aurora probability: {point.aurora_probability != null ? `${point.aurora_probability}%` : '--'}</div>
                       <div>Cloud cover: {point.cloud_cover_pct != null ? `${point.cloud_cover_pct}%` : '--'}</div>
@@ -199,7 +217,24 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
           })}
         </MapContainer>
       )}
-    </>
+
+      {points.length > 0 && (
+        <ForecastTimeSlots
+          offsets={VALID_OFFSETS}
+          generatedAt={slotsGeneratedAt}
+          value={selectedOffset}
+          onSelect={handleSlotSelect}
+        />
+      )}
+
+      {showUpsell && (
+        <PremiumUpsellPopup
+          title="Aurora forecast is a premium feature"
+          description="See the forecast up to 24h ahead, plus cloud cover & webcam layers on the map."
+          onClose={() => setShowUpsell(false)}
+        />
+      )}
+    </div>
   );
 
   if (embedded) return content;

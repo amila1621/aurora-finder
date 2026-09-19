@@ -1,6 +1,7 @@
 import React from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUp, Clock, Moon, Sparkles } from 'lucide-react';
+import { formatClockTime } from './format';
 
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -12,15 +13,44 @@ function CustomTooltip({ active, payload, label }) {
   );
 }
 
-/** Renders `snapshot.space_weather.kp_forecast` — a 3-day point series from the backend. */
-function KpForecastChart({ forecast = [] }) {
+/**
+ * Renders `snapshot.space_weather.kp_forecast` — a 3-day point series from the backend — plus
+ * two forward-looking astronomy stats (magnetic midnight, optimal viewing window). All three
+ * are premium-only data (the whole widget sits behind `<Gated>` in DesktopDashboard), so they're
+ * grouped here as one "tonight's forecast" story rather than split across separate cards.
+ */
+function KpForecastChart({ forecast = [], magneticMidnight, viewingWindow }) {
   const hasData = forecast.length > 0;
 
   return (
-    <div className="bg-slate-900/75 backdrop-blur-md rounded-xl p-4 md:p-6 border border-purple-500/45 h-full">
-      <div className="flex items-center gap-2 mb-3">
-        <TrendingUp className="w-5 h-5 text-purple-400" />
-        <h3 className="text-sm md:text-base font-bold text-white">Kp Forecast</h3>
+    <div className="relative bg-gradient-to-br from-purple-950/60 via-slate-900/75 to-slate-900/75 backdrop-blur-md rounded-xl p-4 md:p-6 border border-purple-400/40 shadow-[0_0_24px_-8px_rgba(168,85,247,0.35)] h-full">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <TrendingUp className="w-5 h-5 text-purple-300" />
+          <h3 className="text-sm md:text-base font-bold text-white">Kp Forecast</h3>
+        </div>
+        <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-full px-2 py-0.5">
+          <Sparkles className="w-3 h-3" /> Premium
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 mb-4">
+        <div className="flex items-center gap-2 bg-gradient-to-br from-purple-500/20 to-slate-800/40 border border-purple-400/30 rounded-lg px-3 py-2 min-w-0">
+          <Clock className="w-4 h-4 text-purple-300 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[9px] font-semibold text-purple-200/80 uppercase tracking-wide">Mag. midnight</div>
+            <div className="text-sm font-bold text-white truncate">{formatClockTime(magneticMidnight)}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 bg-gradient-to-br from-amber-500/20 to-slate-800/40 border border-amber-400/30 rounded-lg px-3 py-2 min-w-0">
+          <Moon className="w-4 h-4 text-amber-300 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[9px] font-semibold text-amber-200/80 uppercase tracking-wide">Viewing window</div>
+            <div className="text-sm font-bold text-amber-200 truncate">
+              {formatClockTime(viewingWindow?.start)}&ndash;{formatClockTime(viewingWindow?.end)}
+            </div>
+          </div>
+        </div>
       </div>
 
       {hasData ? (

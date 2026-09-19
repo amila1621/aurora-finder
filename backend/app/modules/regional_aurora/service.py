@@ -26,6 +26,7 @@ information the UI didn't already show.
 import asyncio
 from datetime import UTC, datetime
 
+from app.modules.astronomy.solar_position import is_astronomical_night
 from app.modules.dashboard.schemas import ViewingWindow
 from app.modules.regional_aurora.light_pollution import LIGHT_POLLUTION
 from app.modules.regional_aurora.locations import LOCATIONS
@@ -38,13 +39,16 @@ from app.modules.weather.open_meteo_client import (
 )
 
 
-def build_point(location: dict, aurora_probability: int | None, cloud_cover: float | None) -> RegionalAuroraPoint:
+def build_point(
+    location: dict, aurora_probability: int | None, cloud_cover: float | None, is_dark: bool = True
+) -> RegionalAuroraPoint:
     light_pollution = LIGHT_POLLUTION.get(location["city"])
 
     score = compute_site_score(
         aurora_probability_pct=aurora_probability,
         cloud_cover_pct=cloud_cover,
         light_pollution=light_pollution,
+        is_dark=is_dark,
     )
 
     return RegionalAuroraPoint(
@@ -55,6 +59,7 @@ def build_point(location: dict, aurora_probability: int | None, cloud_cover: flo
         aurora_probability=aurora_probability,
         cloud_cover_pct=round(cloud_cover) if cloud_cover is not None else None,
         light_pollution=light_pollution,
+        is_dark=is_dark,
     )
 
 
@@ -75,10 +80,11 @@ async def get_regional_scores(
     )
     cloud_covers = average_cloud_cover_in_window_batch(hourly_time_tags, per_location_clouds, window_start, window_end)
 
+    now = datetime.now(UTC)
     points = [
-        build_point(loc, probability, cloud_cover)
+        build_point(loc, probability, cloud_cover, is_astronomical_night(loc["lat"], loc["lon"], now))
         for loc, probability, cloud_cover in zip(LOCATIONS, probabilities, cloud_covers)
     ]
 
-    regional_map = RegionalAuroraMap(generated_at=datetime.now(UTC), kp=kp, points=points)
+    regional_map = RegionalAuroraMap(generated_at=now, kp=kp, points=points)
     return regional_map, hourly_time_tags, per_location_clouds

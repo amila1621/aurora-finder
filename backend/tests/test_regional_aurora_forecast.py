@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.modules.astronomy.solar_position import is_astronomical_night
 from app.modules.dashboard.schemas import KpForecastPoint
 from app.modules.regional_aurora.forecast_service import FORECAST_OFFSETS_HOURS, get_regional_forecast
 from app.modules.regional_aurora.schemas import RegionalAuroraMap, RegionalAuroraPoint
@@ -76,9 +77,16 @@ class TestGetRegionalForecast:
         snapshot_3h = next(s for s in forecast.snapshots if s.hours_ahead == 3)
         point = snapshot_3h.points[0]
         # Cross-check by hand: same score() must come from compute_site_score with this
-        # point's own (probability, cloud, light_pollution) — proves forecast points aren't
-        # bypassing the shared scoring formula.
-        expected_score = compute_site_score(point.aurora_probability, point.cloud_cover_pct, point.light_pollution)
+        # point's own (probability, cloud, light_pollution, is_dark) — proves forecast points
+        # aren't bypassing the shared scoring formula. `is_dark` is recomputed the same way
+        # (rather than asserted as a fixed True/False) since the test's "+3h" is a moving
+        # target relative to `datetime.now(UTC)` and may or may not be dark depending on when
+        # the suite runs.
+        expected_is_dark = is_astronomical_night(point.lat, point.lon, datetime.now(UTC) + timedelta(hours=3))
+        expected_score = compute_site_score(
+            point.aurora_probability, point.cloud_cover_pct, point.light_pollution, expected_is_dark
+        )
+        assert point.is_dark == expected_is_dark
         assert point.score == expected_score
 
     async def test_falls_back_to_fallback_kp_when_forecast_is_empty(self):

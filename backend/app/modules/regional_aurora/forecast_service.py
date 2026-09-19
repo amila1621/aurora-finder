@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from app.modules.astronomy.solar_position import is_astronomical_night
 from app.modules.dashboard.schemas import KpForecastPoint
 from app.modules.regional_aurora.kp_latitude import aurora_probability_from_kp_band
 from app.modules.regional_aurora.locations import LOCATIONS
@@ -80,7 +81,8 @@ async def get_regional_forecast(
             cloud_cover = None
             if cloud_index is not None and cloud_index < len(per_location_clouds[i]):
                 cloud_cover = per_location_clouds[i][cloud_index]
-            points.append(build_point(location, probability, cloud_cover))
+            is_dark = is_astronomical_night(location["lat"], location["lon"], target)
+            points.append(build_point(location, probability, cloud_cover, is_dark))
 
         snapshots.append(
             RegionalAuroraForecastSnapshot(

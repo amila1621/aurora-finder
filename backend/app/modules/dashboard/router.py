@@ -8,11 +8,13 @@ once `scheduler_job.py` is wired up to populate it from live module services.
 
 import json
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 
 from app.core.cache import cache
 from app.core.websocket_manager import manager
+from app.modules.astronomy.magnetic import is_within_viewing_window
 from app.modules.auth.dependencies import get_current_tier, get_current_tier_ws
 from app.modules.dashboard.fixture import build_fixture_snapshot
 from app.modules.dashboard.schemas import DashboardSnapshot
@@ -38,7 +40,10 @@ async def get_latest_snapshot(tier: str = Depends(get_current_tier)) -> dict:
     if snapshot is None:
         raise HTTPException(status_code=503, detail="no data yet")
     full = snapshot.model_dump(mode="json", exclude={"type"})
-    return full if tier == "premium" else build_free_snapshot_dict(full)
+    if tier == "premium":
+        return full
+    ai_window_active = is_within_viewing_window(snapshot.astronomy.optimal_viewing_window, datetime.now(UTC))
+    return build_free_snapshot_dict(full, ai_window_active)
 
 
 @router.websocket("/ws/dashboard")
@@ -51,7 +56,8 @@ async def websocket_dashboard(websocket: WebSocket, tier: str = Depends(get_curr
                 await websocket.send_text(snapshot.model_dump_json())
             else:
                 full = snapshot.model_dump(mode="json")
-                await websocket.send_text(json.dumps(build_free_snapshot_dict(full)))
+                ai_window_active = is_within_viewing_window(snapshot.astronomy.optimal_viewing_window, datetime.now(UTC))
+                await websocket.send_text(json.dumps(build_free_snapshot_dict(full, ai_window_active)))
         while True:
             # Client isn't expected to send anything meaningful; this just keeps the
             # receive loop alive so we notice disconnects promptly.

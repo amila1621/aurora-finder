@@ -1,15 +1,9 @@
 import React from 'react';
 import { Wind, Zap, ArrowDown, ArrowUp, Minus, Flame } from 'lucide-react';
 import { fmt, fmtInt, xrayClassColor } from './format';
-import Gated from './Gated';
 
-/**
- * Renders `snapshot.space_weather.solar_wind`, `.xray`, and `.flares`. Solar wind/X-ray
- * stay free; only the flares section is gated (`flaresLocked`) — flares comes back `[]`
- * from the backend for free users, so we lock the section rather than showing a
- * misleading "no flares" when it's actually just hidden.
- */
-function SolarWindWidget({ solarWind, xray, flares = [], flaresLocked = false }) {
+/** Renders `snapshot.space_weather.solar_wind`, `.xray`, and `.flares`. */
+function SolarWindWidget({ solarWind, xray, flares = [] }) {
   if (!solarWind && !xray) {
     return (
       <div className="bg-slate-900/75 backdrop-blur-md rounded-xl p-6 border border-cyan-500/45 animate-pulse h-full">
@@ -62,27 +56,25 @@ function SolarWindWidget({ solarWind, xray, flares = [], flaresLocked = false })
         </div>
       </div>
 
-      <Gated locked={flaresLocked} label="Flare alerts">
-        {flares.length > 0 ? (
-          <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-              <Flame className="w-3 h-3" /> Recent Flares
-            </div>
-            <div className="space-y-1.5">
-              {flares.map((flare, i) => (
-                <div key={`${flare.flare_class}-${i}`} className="flex items-center justify-between text-xs bg-slate-800/60 rounded-lg px-3 py-1.5">
-                  <span className="font-semibold text-orange-300">{flare.flare_class}</span>
-                  <span className="text-gray-400">
-                    Arrival ~{flare.estimated_arrival ? new Date(flare.estimated_arrival).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '--'}
-                  </span>
-                </div>
-              ))}
-            </div>
+      {flares.length > 0 ? (
+        <div>
+          <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+            <Flame className="w-3 h-3" /> Recent Flares
           </div>
-        ) : (
-          <div className="text-xs text-gray-400 text-center py-2">No recent flare events</div>
-        )}
-      </Gated>
+          <div className="space-y-1.5">
+            {flares.map((flare, i) => (
+              <div key={`${flare.flare_class}-${i}`} className="flex items-center justify-between text-xs bg-slate-800/60 rounded-lg px-3 py-1.5">
+                <span className="font-semibold text-orange-300">{flare.flare_class}</span>
+                <span className="text-gray-400">
+                  Arrival ~{flare.estimated_arrival ? new Date(flare.estimated_arrival).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '--'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="text-xs text-gray-400 text-center py-2">No recent flare events</div>
+      )}
     </div>
   );
 }
