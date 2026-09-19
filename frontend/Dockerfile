@@ -1,4 +1,4 @@
-# AuroraInt frontend — local dev image (CRA dev server, not a production build)
+# Aurora Finder frontend — local dev image (CRA dev server, not a production build)
 FROM node:20-alpine
 
 WORKDIR /app

@@ -1,6 +1,8 @@
 """Company tier: grant/key logic (service) and the iframe widget endpoint, against the local
 Postgres via an in-process ASGI transport."""
 
+import json
+import re
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,7 +11,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 
-from app.core.cache import cache
+from app.core.cache import cache, regional_cache, regional_forecast_cache
 from app.core.db import async_session_factory, engine
 from app.main import app
 from app.modules.auth.models import Account, Entitlement
@@ -46,6 +48,8 @@ async def cleanup(session):
     await session.execute(delete(Account).where(Account.email == EMAIL))
     await session.commit()
     await cache.set(None)
+    await regional_cache.set(None)
+    await regional_forecast_cache.set(None)
 
 
 class TestNormalizeDomains:
@@ -258,3 +262,141 @@ class TestWidgetParam:
             snippet = service.embed_snippet("aik_k", "http://h:8000/", kind)
             assert "http://h:8000/embed/widget?key=aik_k" in snippet
             assert ("widget=" in snippet) == (kind != "score")
+
+
+def _regional(**overrides):
+    points = [
+        {"city": "Utsjoki, Finland", "lat": 69.9, "lon": 27.0, "score": 82, "is_dark": True},
+        {"city": "Rovaniemi, Finland", "lat": 66.5, "lon": 25.7, "score": 55, "is_dark": True},
+        {"city": "Oulu, Finland", "lat": 65.0, "lon": 25.5, "score": 30, "is_dark": True},
+        {"city": "Helsinki, Finland", "lat": 60.17, "lon": 24.94, "score": 0, "is_dark": False},
+    ]
+    return {"generated_at": datetime.now(UTC).isoformat(), "kp": 4.3, "points": points, **overrides}
+
+
+def _forecast(base, offsets=(3, 6, 24), **extra):
+    """Forecast cache payload shaped like RegionalAuroraForecast.model_dump(mode='json')."""
+    snaps = [
+        {
+            "hours_ahead": h,
+            "generated_at": base,
+            "kp": 5.0,
+            "is_approximate": True,
+            "points": [{"city": "Utsjoki, Finland", "lat": 69.9, "lon": 27.0, "score": 10 + h, "is_dark": h != 3}],
+        }
+        for h in offsets
+    ]
+    return {"generated_at": base, "snapshots": snaps, **extra}
+
+
+def _map_json(html):
+    return json.loads(re.search(r'id="map-data">(.*?)</script>', html, re.S).group(1))
+
+
+class TestMapWidget:
+    async def test_renders_leaflet_page_with_inlined_data_and_best_spot(self):
+        html = widget.render_map(_regional(), "http://x")
+        assert "Best right now" in html and "<b>Utsjoki</b>" in html and "score 82" in html
+        assert '<div id="map"' in html
+        assert "/embed/assets/leaflet.js" in html and "/embed/assets/map.js" in html and "/embed/assets/leaflet.css" in html
+        assert "cdn" not in html and "unpkg" not in html  # vendored, never a third-party script
+        points = _map_json(html)["slots"][0]["points"]
+        assert points[0]["city"] == "Utsjoki, Finland" and len(points) == 4
+        assert points[3]["is_dark"] is False
+        assert "Powered by Aurora Finder" in html
+
+    async def test_data_block_cannot_be_closed_early(self):
+        data = _regional()
+        data["points"][0]["city"] = "</script><script>alert(1)</script>"
+        html = widget.render_map(data, "http://x")
+        assert html.count("</script>") == 3  # data block + the two script tags, nothing injected
+        assert _map_json(html)["slots"][0]["points"][0]["city"] == "</script><script>alert(1)</script>"
+
+    async def test_city_in_best_spot_header_is_escaped(self):
+        data = _regional()
+        data["points"][0]["city"] = "<img src=x onerror=alert(1)>, Finland"
+        assert "<img" not in widget.render_map(data, "http://x").split('id="map-data"')[0]
+
+    async def test_no_points_shows_fallback(self):
+        assert "warming up" in widget.render_map(_regional(points=[]), "http://x")
+
+    async def test_endpoint_serves_map_with_map_csp(self, session, http_client):
+        await regional_cache.set(_regional())
+        grant = await service.grant_company(session, EMAIL, 1, ["example.com"])
+        res = await http_client.get("/embed/widget", params={"key": grant.raw_key, "widget": "map"})
+        assert res.status_code == 200 and 'id="map"' in res.text
+        csp = res.headers["content-security-policy"]
+        assert "frame-ancestors https://example.com" in csp  # domain lock unchanged
+        assert "script-src 'self'" in csp and "img-src https://*.tile.openstreetmap.org" in csp
+        assert "unsafe-inline" not in csp.split("style-src")[0]  # no inline script allowed
+        assert res.headers["referrer-policy"] == "strict-origin"
+        assert grant.raw_key not in res.text
+
+    async def test_other_widgets_keep_the_strict_csp(self, session, http_client):
+        await cache.set(build_fixture_snapshot().model_dump(mode="json"))
+        grant = await service.grant_company(session, EMAIL, 1, ["example.com"])
+        res = await http_client.get("/embed/widget", params={"key": grant.raw_key, "widget": "weather"})
+        csp = res.headers["content-security-policy"]
+        assert "script-src" not in csp and "img-src" not in csp
+        assert res.headers["referrer-policy"] == "no-referrer"
+
+    async def test_endpoint_503_when_regional_data_not_ready(self, session, http_client):
+        await cache.set(build_fixture_snapshot().model_dump(mode="json"))  # dashboard data alone isn't enough
+        grant = await service.grant_company(session, EMAIL, 1, ["example.com"])
+        res = await http_client.get("/embed/widget", params={"key": grant.raw_key, "widget": "map"})
+        assert res.status_code == 503 and "warming up" in res.text
+        assert "script-src" not in res.headers["content-security-policy"]  # error page stays strict
+
+    async def test_map_needs_a_valid_key(self, http_client):
+        await regional_cache.set(_regional())
+        assert (await http_client.get("/embed/widget", params={"key": "aik_bad", "widget": "map"})).status_code == 404
+
+    async def test_assets_are_served_with_correct_types(self, http_client):
+        for name, kind in (("leaflet.js", "javascript"), ("map.js", "javascript"), ("leaflet.css", "css")):
+            res = await http_client.get(f"/embed/assets/{name}")
+            assert res.status_code == 200 and kind in res.headers["content-type"], name
+        assert "Leaflet 1.9.4" in (await http_client.get("/embed/assets/leaflet.js")).text[:200]
+
+    async def test_asset_route_is_an_allowlist_not_a_file_server(self, http_client):
+        for name in ("LEAFLET_LICENSE", "..%2Frouter.py", "nope.js", "__init__.py"):
+            assert (await http_client.get(f"/embed/assets/{name}")).status_code == 404, name
+
+    async def test_slots_follow_the_dashboard_time_slots(self):
+        regional = _regional(generated_at="2026-09-19T17:14:00+00:00")  # 20:14 in Helsinki (EEST)
+        html = widget.render_map(regional, "http://x", _forecast(regional["generated_at"], offsets=(24, 3, 6)))
+        slots = _map_json(html)["slots"]
+        assert [s["hours"] for s in slots] == [0, 3, 6, 24]  # live first, then ascending
+        assert [s["label"] for s in slots] == ["20:14", "23:14", "02:14", "20:14"]  # base + offset, Helsinki time
+        assert [s["approx"] for s in slots] == [False, True, True, True]
+        assert slots[1]["points"][0]["score"] == 13 and slots[1]["points"][0]["is_dark"] is False
+
+    async def test_no_forecast_means_only_the_live_slot(self):
+        for forecast in (None, {"generated_at": "x", "snapshots": []}):
+            slots = _map_json(widget.render_map(_regional(), "http://x", forecast))["slots"]
+            assert [s["hours"] for s in slots] == [0]
+
+    async def test_forecast_hour_zero_is_ignored_and_empty_snapshots_dropped(self):
+        regional = _regional()
+        forecast = _forecast(regional["generated_at"], offsets=(0, 3))
+        forecast["snapshots"].append({"hours_ahead": 6, "generated_at": regional["generated_at"], "is_approximate": True, "points": []})
+        slots = _map_json(widget.render_map(regional, "http://x", forecast))["slots"]
+        assert [s["hours"] for s in slots] == [0, 3]  # live map is authoritative for "now"
+        assert slots[0]["points"][0]["score"] == 82
+
+    async def test_endpoint_includes_forecast_when_cached_and_works_without(self, session, http_client):
+        regional = _regional()
+        await regional_cache.set(regional)
+        grant = await service.grant_company(session, EMAIL, 1, ["example.com"])
+        params = {"key": grant.raw_key, "widget": "map"}
+        assert len(_map_json((await http_client.get("/embed/widget", params=params)).text)["slots"]) == 1
+        await regional_forecast_cache.set(_forecast(regional["generated_at"]))
+        res = await http_client.get("/embed/widget", params=params)
+        assert res.status_code == 200 and [s["hours"] for s in _map_json(res.text)["slots"]] == [0, 3, 6, 24]
+
+    async def test_asset_urls_are_versioned_by_content(self, http_client):
+        html = widget.render_map(_regional(), "http://x")
+        urls = re.findall(r'(?:src|href)="(/embed/assets/[\w.]+\?v=[0-9a-f]{10})"', html)
+        assert sorted(u.split("?")[0] for u in urls) == ["/embed/assets/leaflet.css", "/embed/assets/leaflet.js", "/embed/assets/map.js"]
+        # the query is only a cache-buster: the versioned URL still serves the file
+        assert (await http_client.get(urls[0])).status_code == 200
+        assert widget.asset_url("map.js") == widget.asset_url("map.js")  # stable while the file is unchanged

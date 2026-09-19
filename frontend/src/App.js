@@ -84,7 +84,7 @@ function Dashboard() {
           <div className="flex items-center gap-2 flex-shrink-0">
             <Activity className="w-5 h-5 text-green-400" />
             <span className="text-sm font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap hidden sm:block">
-              AuroraInt
+              Aurora Finder
             </span>
           </div>
 

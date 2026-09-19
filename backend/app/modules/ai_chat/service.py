@@ -19,7 +19,7 @@ UNAVAILABLE_MESSAGE = "AI chat is currently unavailable."
 ERROR_MESSAGE = "Sorry, I couldn't process that right now. Please try again in a moment."
 
 SYSTEM_PROMPT_BASE = (
-    "You are the AuroraInt assistant — an Arctic weather and aurora forecast "
+    "You are the Aurora Finder assistant — an Arctic weather and aurora forecast "
     "expert helping travelers decide whether and when to go aurora hunting. "
     "Be concise, friendly, and specific to the conditions given. If you don't "
     "have live conditions data, say so and answer generally."

@@ -1,4 +1,4 @@
-# AuroraInt backend — local dev image (not hardened for production)
+# Aurora Finder backend — local dev image (not hardened for production)
 FROM python:3.12-slim
 
 WORKDIR /app

@@ -1,5 +1,5 @@
 /* Restyles Leaflet's own chrome (zoom control, popups, attribution, base
-   background) to match AuroraInt's dark slate/purple theme instead of
+   background) to match Aurora Finder's dark slate/purple theme instead of
    Leaflet's light defaults. Marker/popup content colors live in JSX via
    Tailwind classes — this file only touches DOM Leaflet renders itself. */
 

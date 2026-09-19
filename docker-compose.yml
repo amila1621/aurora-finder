@@ -1,4 +1,4 @@
-# AuroraInt — local dev orchestration.
+# Aurora Finder — local dev orchestration.
 #
 # Usage:
 #   docker compose up -d        # start postgres, backend (hot-reload), frontend (hot-reload)

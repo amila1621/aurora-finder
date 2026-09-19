@@ -2,7 +2,7 @@ import React from 'react';
 import { Loader2, Activity } from 'lucide-react';
 
 /** Full-screen loading state shown until the first DashboardSnapshot arrives. */
-function LoadingScreen({ message = 'Connecting to AuroraInt...' }) {
+function LoadingScreen({ message = 'Connecting to Aurora Finder...' }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 flex items-center justify-center">
       <div className="text-center space-y-4">

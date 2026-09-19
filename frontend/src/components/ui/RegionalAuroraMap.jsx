@@ -84,8 +84,8 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
     isPremium && selectedOffset ? `&offset=${selectedOffset}` : ''
   }`;
   const shareTitle = bestSpot
-    ? `AuroraInt: ${bestSpot.city} scoring ${bestSpot.score}/100 for aurora right now`
-    : 'AuroraInt — live aurora map for Lapland';
+    ? `Aurora Finder: ${bestSpot.city} scoring ${bestSpot.score}/100 for aurora right now`
+    : 'Aurora Finder — live aurora map for Lapland';
 
   const content = (
     <div className="relative">

@@ -31,7 +31,7 @@ function LoginPage() {
         <div className="flex items-center justify-center gap-2">
           <Activity className="w-6 h-6 text-green-400" />
           <span className="text-lg font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent">
-            AuroraInt
+            Aurora Finder
           </span>
         </div>
         <h1 className="text-xl font-bold text-white text-center">Log in</h1>

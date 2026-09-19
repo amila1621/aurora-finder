@@ -1,4 +1,4 @@
-# AuroraInt — Agent Contracts
+# Aurora Finder — Agent Contracts
 
 This is the interface every module/agent builds against. It is locked before parallel work
 starts — changing it requires updating this doc first, then every consumer.

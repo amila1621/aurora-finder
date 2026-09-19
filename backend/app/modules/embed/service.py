@@ -170,7 +170,7 @@ async def revoke_key(session: AsyncSession, key_id: int) -> bool:
 
 
 # widget -> (iframe width, height, title)
-WIDGET_SIZES = {"score": (360, 300, "Aurora forecast"), "forecast": (360, 300, "Kp forecast"), "weather": (360, 330, "Current weather")}
+WIDGET_SIZES = {"score": (360, 300, "Aurora forecast"), "forecast": (360, 300, "Kp forecast"), "weather": (360, 330, "Current weather"), "map": (360, 440, "Aurora map")}
 
 
 def embed_snippet(raw_key: str, backend_public_url: str, widget: str = "score") -> str:

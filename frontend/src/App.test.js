@@ -15,6 +15,6 @@ test('renders loading state before the first snapshot arrives', () => {
       </AuthProvider>
     </BrowserRouter>
   );
-  const loadingMessage = screen.getByText(/connecting to auroraint/i);
+  const loadingMessage = screen.getByText(/connecting to aurora finder/i);
   expect(loadingMessage).toBeInTheDocument();
 });

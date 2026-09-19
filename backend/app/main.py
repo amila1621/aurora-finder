@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI):
     await dispose_engine()
 
 
-app = FastAPI(title="AuroraInt API", lifespan=lifespan)
+app = FastAPI(title="Aurora Finder API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

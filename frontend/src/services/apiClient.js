@@ -1,5 +1,5 @@
 // Thin fetch wrapper — the ONLY place in the frontend allowed to call `fetch()`
-// directly against the AuroraInt backend (besides websocketClient.js, which
+// directly against the Aurora Finder backend (besides websocketClient.js, which
 // wraps native WebSocket instead). No component or hook should ever call
 // fetch() on its own — go through the functions exported here.
 

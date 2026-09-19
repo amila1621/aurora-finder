@@ -1,17 +1,39 @@
-"""Server-rendered HTML for the embeddable aurora card (no React, no client JS).
+"""Server-rendered HTML for the embeddable aurora cards (no React).
 
 Rendered by the backend rather than the SPA so the response can carry a per-key
 `frame-ancestors` CSP — a static frontend host can't vary headers per key. Refreshes itself via
 `<meta http-equiv="refresh">`. Every interpolated value goes through `html.escape`.
+
+The score/forecast/weather cards are script-free. Only the `map` widget runs JS (vendored Leaflet
+from `static/`, same origin) — it is the one page with a looser CSP; see `router.py`.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+import hashlib
+import json
+from datetime import datetime, timedelta
+from functools import lru_cache
 from html import escape
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 _TZ = ZoneInfo("Europe/Helsinki")
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@lru_cache(maxsize=None)
+def _digest(name: str, mtime_ns: int) -> str:
+    return hashlib.sha256((STATIC_DIR / name).read_bytes()).hexdigest()[:10]
+
+
+def asset_url(name: str) -> str:
+    """URL of a vendored asset with a content hash in the query. The asset route caches for a day, so
+    without this a browser would keep running a stale map.js after we ship a change. The route
+    ignores the query; the hash just makes each version a new URL. Cached per file mtime so an
+    edited file is re-hashed without a restart."""
+    return f"/embed/assets/{name}?v={_digest(name, (STATIC_DIR / name).stat().st_mtime_ns)}"
+
 
 _STYLE = """
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;
@@ -61,12 +83,12 @@ def _clock(iso: str | None) -> str:
         return "--:--"
 
 
-def _page(body: str, refresh_seconds: int) -> str:
+def _page(body: str, refresh_seconds: int, extra_head: str = "", style: str = "") -> str:
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<meta http-equiv="refresh" content="{refresh_seconds}">'
-        f"<title>Aurora forecast</title><style>{_STYLE}</style></head><body>{body}</body></html>"
+        f"<title>Aurora forecast</title>{extra_head}<style>{_STYLE}{style}</style></head><body>{body}</body></html>"
     )
 
 
@@ -74,7 +96,7 @@ def _foot(snapshot: dict, powered_by_url: str) -> str:
     return (
         f'<div class="foot"><span>Updated {_clock(snapshot.get("generated_at"))}</span>'
         f'<a href="{escape(powered_by_url, quote=True)}" target="_blank" rel="noopener noreferrer">'
-        "Powered by AuroraInt</a></div>"
+        "Powered by Aurora Finder</a></div>"
     )
 
 
@@ -225,4 +247,95 @@ def render_weather(snapshot: dict, powered_by_url: str) -> str:
     return _page(body, refresh_seconds=60)
 
 
+_MAP_FIELDS = ("city", "lat", "lon", "score", "aurora_probability", "cloud_cover_pct", "light_pollution", "is_dark")
+
+
+def _map_points(raw: dict | None) -> list[dict]:
+    return [
+        {k: p.get(k) for k in _MAP_FIELDS}
+        for p in (raw or {}).get("points") or []
+        if p.get("lat") is not None and p.get("lon") is not None
+    ]
+
+
+def _map_slots(regional: dict, forecast: dict | None) -> list[dict]:
+    """Time slots for the map, like the dashboard's ForecastTimeSlots: "now" from the live map,
+    then each later forecast snapshot. Labels are base time + offset in Helsinki time, where the
+    base is the live map's timestamp (the dashboard does the same). No forecast yet -> just "now"."""
+    base = datetime.fromisoformat(regional["generated_at"])
+    slots = [{"hours": 0, "label": _clock(base.isoformat()), "approx": False, "points": _map_points(regional)}]
+    later = sorted(
+        (s for s in (forecast or {}).get("snapshots") or [] if int(s.get("hours_ahead", 0)) > 0),
+        key=lambda s: int(s["hours_ahead"]),
+    )
+    for snap in later:
+        hours = int(snap["hours_ahead"])
+        points = _map_points(snap)
+        if points:
+            slots.append(
+                {
+                    "hours": hours,
+                    "label": _clock((base + timedelta(hours=hours)).isoformat()),
+                    "approx": bool(snap.get("is_approximate", True)),
+                    "points": points,
+                }
+            )
+    return slots
+
+
+def render_map(regional: dict, powered_by_url: str, forecast: dict | None = None) -> str:
+    """Leaflet map of per-site aurora scores with forecast time slots, styled like the dashboard's
+    RegionalAuroraMap.
+
+    Unlike the other widgets this one runs script (vendored Leaflet + `static/map.js`, served from
+    our own origin — see the router's map CSP). All slots are inlined as a JSON block and switched
+    client-side, so the page needs no API access. Takes the regional cache payloads, not the
+    dashboard snapshot."""
+    slots = _map_slots(regional, forecast)
+    first = slots[0]["points"]
+    if not first:
+        return render_message("Regional aurora data is warming up. Please check back shortly.")
+
+    # `<` is escaped so no city name can close the JSON <script> block early.
+    data_json = json.dumps({"slots": slots}, ensure_ascii=False).replace("<", "\\u003c")
+    best = max(first, key=lambda p: int(p["score"]))
+    body = f"""<div class="card mapcard">
+<p class="city best" id="best">&#9733; Best right now: <b>{escape(_short_city(best["city"]))}</b> &mdash; score {int(best["score"])}</p>
+<div id="map" class="aurora-map"></div>
+<div id="slots" class="slots"></div>
+<p class="hint" id="hint" hidden>Forecast slots are approximate.</p>
+<noscript><div class="msg">The aurora map needs JavaScript.</div></noscript>
+{_foot(regional, powered_by_url)}
+</div>
+<script type="application/json" id="map-data">{data_json}</script>
+<script src="{asset_url("leaflet.js")}"></script>
+<script src="{asset_url("map.js")}"></script>"""
+    return _page(body, refresh_seconds=300, extra_head=f'<link rel="stylesheet" href="{asset_url("leaflet.css")}">', style=_MAP_STYLE)
+
+
+def _short_city(city: str) -> str:
+    return city.split(",")[0]
+
+
+_MAP_STYLE = """
+.mapcard{max-width:none}.best{margin:0 0 8px;color:#d1d5db}.best b{color:#fff}
+.aurora-map{height:300px;width:100%;border-radius:10px;border:1px solid rgba(168,85,247,.45);background:#0f172a}
+.aurora-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+.aurora-map .leaflet-control-zoom a{background:rgba(30,41,59,.9);color:#e2e8f0;border-color:rgba(168,85,247,.35)}
+.aurora-map .leaflet-control-zoom a:hover{background:rgba(88,28,135,.6);color:#fff}
+.aurora-map .leaflet-popup-content-wrapper{background:#1e293b;border:1px solid rgba(168,85,247,.45);border-radius:12px;color:#f1f5f9}
+.aurora-map .leaflet-popup-tip{background:#1e293b}.aurora-map .leaflet-popup-close-button{color:#94a3b8!important}
+.aurora-map .leaflet-control-attribution{background:rgba(15,23,42,.7)!important;color:#94a3b8!important}
+.aurora-map .leaflet-control-attribution a{color:#c084fc!important}
+.slots{display:flex;gap:4px;margin-top:8px}
+.slots button{flex:1;min-width:0;padding:4px 0;border:0;border-radius:8px;font:600 11px system-ui,sans-serif;text-align:center;cursor:pointer;background:rgba(30,41,59,.7);color:#d1d5db}
+.slots button:hover{background:rgba(51,65,85,.7);color:#fff}.slots button.on{background:#9333ea;color:#fff}
+.hint{margin:6px 0 0;font-size:10px;color:#9ca3af}.hint[hidden]{display:none}
+.pop{font-size:13px}.pop-title{font-weight:700;color:#fff}.pop-bright{color:#7dd3fc}
+.pop-detail{margin-top:4px;font-size:11px;color:#cbd5e1}
+"""
+
 RENDERERS = {"score": render_score, "forecast": render_forecast, "weather": render_weather}
+# Rendered from the regional cache rather than the dashboard snapshot, so it isn't in RENDERERS.
+MAP_WIDGET = "map"
+WIDGET_TYPES = frozenset(RENDERERS) | {MAP_WIDGET}

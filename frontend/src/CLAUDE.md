@@ -1,0 +1,14 @@
+# Frontend
+
+- `hooks/useDashboardSocket.js` owns the WebSocket to `/ws/dashboard`, the primary live-data source. Pages
+  and widgets receive the snapshot as props — nothing fetches on its own except `hooks/useHistory.js`
+  (`/api/history/range`) and the regional-map hooks (`useRegionalAurora.js`, `useRegionalAuroraForecast.js`).
+- `context/AuthContext.js` holds the token and `tier`; `App.js` passes `tier` down as a prop. The core
+  dashboard is public — only individual premium widgets are gated (`<Gated>`).
+- `App.js`: desktop (`md+`) renders `DesktopDashboard` (all sections at once); mobile renders one page at a
+  time via `MobileBottomNav` state. A shared map link is `?view=map&offset=N`; `App.js` passes the offset to
+  both layouts.
+- `CreatePasswordPage` has two entry points: Stripe's `?session_id=` (polls `session-status`) and an
+  admin-issued `#token=` link (fragment, read once at first render and then scrubbed from the address bar).
+- Styling is Tailwind. `REACT_APP_API_URL`/`REACT_APP_WS_URL` are browser-facing, so they use `localhost`
+  even inside Docker — the browser runs on the host, not the Docker network.
