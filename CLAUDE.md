@@ -146,7 +146,7 @@ logic), `schemas.py` (pydantic models), `router.py` (FastAPI routes) where appli
 - `embed` + `admin` — company tier. An admin grants a company (account_type `company`) a bulk
   `plan="company"`, `source="admin_grant"` entitlement plus an `embed_keys` row (SHA-256-hashed key
   shown once, domain allowlist, `revoked_at`); key validity follows the linked entitlement. The
-  iframe target `GET /embed/widget?key=` is server-rendered HTML (no React) so it can send a per-key
+  iframe target `GET /embed/widget?key=&widget=score|forecast|weather` is server-rendered HTML (no React) so it can send a per-key
   `frame-ancestors` CSP — that CSP is the domain enforcement. It never falls back to the fixture
   snapshot. Provision via `POST /api/admin/company-grants` (header `X-Admin-Key`; `ADMIN_API_KEY`
   unset = routes 404) or `docker compose exec backend python -m app.modules.embed.cli --email ...

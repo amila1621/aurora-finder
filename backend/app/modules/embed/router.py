@@ -1,4 +1,4 @@
-"""GET /embed/widget?key=... — the iframe target for the company-tier widget.
+"""GET /embed/widget?key=...&widget=score|forecast|weather — the iframe target for the company-tier widgets.
 
 Note the key travels in the URL (an iframe `src` can't carry headers). That is acceptable
 here because an embed key only unlocks this one read-only card of near-public data, and is
@@ -44,6 +44,7 @@ def _html(body: str, status_code: int, frame_ancestors: str) -> HTMLResponse:
 @router.get("/embed/widget", response_class=HTMLResponse)
 async def embed_widget(
     key: str | None = Query(default=None, max_length=200),
+    widget_type: str = Query(default="score", alias="widget", max_length=20),
     session: AsyncSession = Depends(get_session),
 ) -> HTMLResponse:
     resolved = await service.resolve_key(session, key) if key else None
@@ -57,10 +58,14 @@ async def embed_widget(
     if status != "active":
         return _html(widget.render_message(_MESSAGES[status]), 403, ancestors)
 
+    renderer = widget.RENDERERS.get(widget_type)
+    if renderer is None:
+        return _html(widget.render_message("Unknown widget type."), 400, ancestors)
+
     # Deliberately no fixture fallback (unlike /api/dashboard/latest): a paying company's site
     # must never render fake data.
     snapshot = await cache.get()
     if snapshot is None:
         return _html(widget.render_message("Aurora data is warming up. Please check back shortly."), 503, ancestors)
 
-    return _html(widget.render_widget(snapshot, settings.FRONTEND_URL), 200, ancestors)
+    return _html(renderer(snapshot, settings.FRONTEND_URL), 200, ancestors)

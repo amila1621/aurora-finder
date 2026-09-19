@@ -146,6 +146,12 @@ async def revoke_key(session: AsyncSession, key_id: int) -> bool:
     return True
 
 
-def embed_snippet(raw_key: str, backend_public_url: str) -> str:
-    src = f"{backend_public_url.rstrip('/')}/embed/widget?key={raw_key}"
-    return f'<iframe src="{src}" width="360" height="300" style="border:0" loading="lazy" title="Aurora forecast"></iframe>'
+# widget -> (iframe width, height, title)
+WIDGET_SIZES = {"score": (360, 300, "Aurora forecast"), "forecast": (360, 300, "Kp forecast"), "weather": (360, 330, "Current weather")}
+
+
+def embed_snippet(raw_key: str, backend_public_url: str, widget: str = "score") -> str:
+    width, height, title = WIDGET_SIZES[widget]
+    query = f"key={raw_key}" if widget == "score" else f"key={raw_key}&widget={widget}"
+    src = f"{backend_public_url.rstrip('/')}/embed/widget?{query}"
+    return f'<iframe src="{src}" width="{width}" height="{height}" style="border:0" loading="lazy" title="{title}"></iframe>'

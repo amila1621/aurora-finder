@@ -34,8 +34,9 @@ async def _run(args: argparse.Namespace) -> int:
             print(f"allowed_domains={', '.join(grant.embed_key.allowed_domains)}")
             print(f"expires_at={grant.entitlement.expires_at.isoformat()}")
             print(f"embed_key={grant.raw_key}   (shown once)")
-            print("\nSnippet for the company's site:")
-            print(service.embed_snippet(grant.raw_key, settings.BACKEND_PUBLIC_URL))
+            for widget in service.WIDGET_SIZES:
+                print(f"\nSnippet ({widget} widget):")
+                print(service.embed_snippet(grant.raw_key, settings.BACKEND_PUBLIC_URL, widget))
             return 0
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)

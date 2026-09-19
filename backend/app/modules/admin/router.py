@@ -28,7 +28,8 @@ class CompanyGrantResponse(BaseModel):
     embed_key: str  # shown once — only its hash is stored
     allowed_domains: list[str]
     expires_at: datetime
-    embed_snippet: str
+    embed_snippet: str  # the default (score) widget
+    embed_snippets: dict[str, str]  # every widget type -> iframe snippet
 
 
 class RevokeResponse(BaseModel):
@@ -51,6 +52,9 @@ async def create_company_grant(
         allowed_domains=grant.embed_key.allowed_domains,
         expires_at=grant.entitlement.expires_at,
         embed_snippet=service.embed_snippet(grant.raw_key, settings.BACKEND_PUBLIC_URL),
+        embed_snippets={
+            w: service.embed_snippet(grant.raw_key, settings.BACKEND_PUBLIC_URL, w) for w in service.WIDGET_SIZES
+        },
     )
 
 
