@@ -2,19 +2,27 @@ import React from 'react';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 import KpGaugeWidget from '../ui/KpGaugeWidget';
 import DarkSkyWidget from '../ui/DarkSkyWidget';
+import RegionalAuroraMap from '../ui/RegionalAuroraMap';
 
-/** Mobile home tab: stack 3 cards; matches the old HomePage's 3-column intent. */
-function HomePage({ snapshot, tier }) {
+/**
+ * Mobile home tab, top to bottom: Kp, dark sky, aurora score, then the regional map. The map here
+ * is a preview (`lockDrag`): a one-finger drag pans a Leaflet map, which would trap page scrolling
+ * once the map fills the screen, so panning lives on the Map tab.
+ */
+function HomePage({ snapshot, tier, mapInitialOffset = 0 }) {
   const kp = snapshot?.space_weather?.kp;
   const aurora = snapshot?.aurora;
   const darkSky = snapshot?.astronomy?.dark_sky;
   const location = snapshot?.location;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3">
-      <AuroraScoreWidget aurora={aurora} tier={tier} />
+    <div className="grid grid-cols-1 gap-3 p-3">
       <KpGaugeWidget kp={kp?.value} timeTag={kp?.time_tag} />
       <DarkSkyWidget darkSky={darkSky} city={location?.city} />
+      <AuroraScoreWidget aurora={aurora} tier={tier} />
+      <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden">
+        <RegionalAuroraMap embedded lockDrag tier={tier} initialOffset={mapInitialOffset} />
+      </div>
     </div>
   );
 }

@@ -35,7 +35,7 @@ const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 function renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation) {
   switch (currentPage) {
     case 'home':
-      return <HomePage snapshot={snapshot} tier={tier} />;
+      return <HomePage snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />;
     case 'aurora':
       return <AuroraPage snapshot={snapshot} tier={tier} />;
     case 'weather':
@@ -51,9 +51,9 @@ function renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation)
     case 'map':
       return <AuroraMapPage tier={tier} initialOffset={mapInitialOffset} />;
     case 'ai':
-      return <AIAssistantPage snapshot={snapshot} tier={tier} chatLocation={chatLocation} />;
+      return <AIAssistantPage chatLocation={chatLocation} />;
     default:
-      return <HomePage snapshot={snapshot} />;
+      return <HomePage snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />;
   }
 }
 
@@ -108,10 +108,19 @@ function Dashboard() {
   return (
     <div className="bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 text-white flex flex-col min-h-screen">
       <header className="bg-slate-900/75 backdrop-blur-md border-b border-purple-500/35 flex-shrink-0 relative z-[9999]">
+        {/* Phones: the controls row below is too tight for a wordmark, so branding gets its own row. */}
+        <div className="sm:hidden flex items-center gap-2 px-3 pt-2">
+          <img src={`${process.env.PUBLIC_URL}/logo192.png`} alt="" className="w-7 h-7 rounded-lg" />
+          <span className="text-base font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap">
+            Aurora Finder
+          </span>
+          <span className="ml-auto text-[11px] text-gray-400 whitespace-nowrap">Live aurora forecast</span>
+        </div>
+
         <div className="flex items-center gap-3 px-3 py-2">
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
             <Activity className="w-5 h-5 text-green-400" />
-            <span className="text-sm font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap hidden sm:block">
+            <span className="text-sm font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap">
               Aurora Finder
             </span>
           </div>
