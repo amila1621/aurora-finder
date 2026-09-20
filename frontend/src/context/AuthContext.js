@@ -3,6 +3,10 @@ import { getMe, postLogin, postSetPassword, setAuthToken as setApiAuthToken } fr
 
 const AuthContext = createContext(null);
 const TOKEN_STORAGE_KEY = 'auroraint_token';
+// The tier is re-derived from the server at load and login. This also re-checks it while a tab stays open, so a
+// pass that is bought or granted (or ends) elsewhere shows up without a manual refresh.
+const TIER_REFRESH_MS = 5 * 60 * 1000;
+const MIN_REFRESH_GAP_MS = 15 * 1000;
 
 function readStoredToken() {
   try {
@@ -65,6 +69,41 @@ export function AuthProvider({ children }) {
     // Runs once on mount to validate any token already in storage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let cancelled = false;
+    let lastCheck = Date.now();
+
+    const refresh = async () => {
+      lastCheck = Date.now();
+      try {
+        const me = await getMe();
+        if (cancelled) return;
+        setEmail(me?.email ?? null);
+        setTier(me?.tier ?? 'free');
+      } catch (err) {
+        // A rejected token means the session is over; any other failure (offline, 5xx) keeps what we have.
+        if (!cancelled && err?.status === 401) clearSession();
+      }
+    };
+    const refreshIfDue = () => {
+      if (Date.now() - lastCheck >= MIN_REFRESH_GAP_MS) refresh();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshIfDue();
+    };
+
+    const timer = setInterval(refresh, TIER_REFRESH_MS);
+    window.addEventListener('focus', refreshIfDue);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('focus', refreshIfDue);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [token, clearSession]);
 
   const login = useCallback(
     async (loginEmail, password) => {
