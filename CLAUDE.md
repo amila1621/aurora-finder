@@ -32,11 +32,38 @@ Production is https://aurorafinder.live on a shared Hetzner box (`46.62.155.24`)
 via `docker-compose.prod.yml` (separate from the dev compose file). `.github/workflows/cd.yml` deploys every
 push to `main` once CI passes: builds amd64 images, ships them over SSH, and `deploy/remote-deploy.sh`
 recreates containers, health-checks, and rolls the images back on failure (migrations are not reverted, so
-keep them backward-compatible). Secrets (`DB_PASSWORD`, `JWT_SECRET_KEY`, Stripe/Claude keys) live only in
-`/opt/aurora-finder/.env` on the server. `REACT_APP_*` URLs are baked in at image build (compose build args).
-The host's nginx (another project's container) terminates TLS; its Aurora blocks are in
-`deploy/host-nginx-aurora-*.conf` and are applied by hand, not by CD — that nginx also serves other sites, so
-back up `/home/fashion-insight-app/nginx.conf` and run `nginx -t` before any reload.
+keep them backward-compatible). Secrets (`DB_PASSWORD`, `JWT_SECRET_KEY`, Claude/Stripe keys and the webhook
+secret) live only in `/opt/aurora-finder/.env` on the server (mode 600; CD never touches it). Changing it needs
+`docker compose -f docker-compose.prod.yml up -d --no-build` in `/opt/aurora-finder` to take effect. Never print
+or paste these values into chat/logs — write them straight to the file. `REACT_APP_*` URLs are baked in at
+image build (compose build args).
+
+### Host nginx (shared with other projects)
+
+The host's nginx is another project's container (`fashion_insight_nginx`, config
+`/home/fashion-insight-app/nginx.conf`) and terminates TLS for `aurorafinder.live`. Aurora's blocks live in
+`deploy/host-nginx-aurora-{80,443}.conf` (between `BEGIN/END aurorafinder.live` markers) and are applied by
+hand, not by CD; the repo copy is the source of truth. It proxies to the web container on the docker0 gateway
+(`172.17.0.1:8090`), which is not publicly exposed. When editing:
+
+- Back up the file, edit **in place** (same inode — it is a single-file bind mount, so `mv`/`sed -i` leaves the
+  container on the old copy), run `docker exec fashion_insight_nginx nginx -t`, then reload; roll back on failure.
+- Touch only the Aurora region; then check `magicmirror.live` and `api.magicmirror.live` still return 200.
+- Certs: `certbot` with the `webroot` method (`/var/www/certbot`) and a reload deploy-hook. The other domains'
+  `standalone` renewals will likely fail while nginx holds port 80 (expire 2026-12-15) — not ours to fix silently.
+
+### Admin UI, Stripe
+
+- `/admin` is enabled in prod. Create admins with `docker exec -it aurora-finder-backend-1 python -m
+  app.modules.admin.cli create-user <name>` (hidden password prompt, needs a real TTY, min 12 chars).
+  The login form is rate-limited in host nginx (`auth_limit` zone) and admin pages send `X-Frame-Options: DENY`.
+  Don't rely on `ADMIN_ALLOWED_IPS`: prod runs uvicorn with `--proxy-headers --forwarded-allow-ips='*'`, so the
+  client IP comes from a client-suppliable `X-Forwarded-For` and can be spoofed — restrict by IP in nginx instead.
+- Stripe is in **test mode** (`rk_test_` key) in a sandbox **shared with the magicmirror project**. Aurora has its
+  own webhook endpoint (`/api/billing/webhook`, events `checkout.session.completed` and
+  `checkout.session.async_payment_succeeded`) with its own signing secret; magicmirror's endpoint also receives
+  Aurora's `payment_intent.*` events. The webhook secret from `stripe listen` is local-only and won't validate in
+  prod. Going live needs a live key, live price IDs and a new live endpoint/secret.
 
 ## Architecture
 
