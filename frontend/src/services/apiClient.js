@@ -98,11 +98,15 @@ export function getRegionalAuroraForecast() {
   return request('/api/regional-aurora/forecast');
 }
 
-/** POST /api/ai/chat — { message } in, { reply } out. Server-side Claude proxy. */
-export function postChatMessage(message) {
+/**
+ * POST /api/ai/chat — { message } in, { reply } out. Server-side Claude proxy. `location` is the
+ * `{ place }` or `{ lat, lon }` the dashboard is showing (omit for the default), so the reply is
+ * about those conditions.
+ */
+export function postChatMessage(message, location = null) {
   return request('/api/ai/chat', {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, ...(location || {}) }),
   });
 }
 

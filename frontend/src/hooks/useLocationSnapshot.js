@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSnapshotAt } from '../services/apiClient';
+import { locationQuery } from './useLocationSelection';
 
 // Matches the backend tick; weather behind it is cached for longer, so this is cheap.
 const POLL_MS = 50000;
@@ -34,8 +35,7 @@ export function useLocationSnapshot(selection, token = null) {
 
     setError(null);
     let cancelled = false;
-    const query =
-      selection.kind === 'place' ? { place: selection.id } : { lat: selection.lat, lon: selection.lon };
+    const query = locationQuery(selection);
 
     const load = async () => {
       try {

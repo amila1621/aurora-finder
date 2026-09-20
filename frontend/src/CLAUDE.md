@@ -7,8 +7,8 @@
   `hooks/useLocationSelection.js`. The default place keeps using the WebSocket; any other selection is polled from
   `/api/dashboard/at` every 50s by `hooks/useLocationSnapshot.js`, and `App.js` swaps that snapshot in, so pages
   and widgets are location-unaware. A chosen place is remembered in `localStorage`; a device location never is
-  (one click per visit, so the browser prompt always follows a click). Chat, history and the regional map stay on
-  the default location.
+  (one click per visit, so the browser prompt always follows a click). The chat is sent the location being shown
+  (`chatLocation`, only once that snapshot has loaded); history and the regional map stay on the default location.
 - `context/AuthContext.js` holds the token and `tier`; `App.js` passes `tier` down as a prop. The core
   dashboard is public — only individual premium widgets are gated (`<Gated>`).
 - `App.js`: desktop (`md+`) renders `DesktopDashboard` (all sections at once); mobile renders one page at a

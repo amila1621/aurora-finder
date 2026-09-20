@@ -16,7 +16,9 @@ are what their names say.
   `AI_ADJUSTMENT_INTERVAL_SECONDS` (default 300) and reuses the last successful result on the ticks
   in between (failures aren't cached, so they retry next tick).
 - `ai_chat` — `POST /api/ai/chat`, a Claude Haiku proxy. Pass holders (premium tier) are unlimited;
-  everyone else is metered by `quota.py`: `AI_CHAT_FREE_DAILY_LIMIT` messages per rolling 24h per account
+  an optional `place` or `lat`+`lon` in the request makes the reply about that location (same `snapshot_for_selection`
+  as `/api/dashboard/at`; an unknown place or a busy upstream falls back to the default snapshot rather than failing the chat).
+  Everyone else is metered by `quota.py`: `AI_CHAT_FREE_DAILY_LIMIT` messages per rolling 24h per account
   (else per client IP) plus a global free ceiling `AI_CHAT_FREE_GLOBAL_DAILY_LIMIT`, then 429. The global
   ceiling is the real spend cap — prod trusts a client-suppliable `X-Forwarded-For`, so per-IP keys can be
   dodged. State is in-memory, so it resets on restart/deploy.

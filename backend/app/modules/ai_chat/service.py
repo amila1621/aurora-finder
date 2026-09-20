@@ -48,6 +48,14 @@ async def get_chat_reply(message: str, snapshot: dict | None) -> str:
         return ERROR_MESSAGE
 
 
+def _describe_location(location: dict) -> str:
+    city = location.get("city", "the current location")
+    lat, lon = location.get("lat"), location.get("lon")
+    if lat is None or lon is None:
+        return city
+    return f"{city} (lat {lat:.2f}, lon {lon:.2f})"
+
+
 def _build_system_prompt(snapshot: dict | None) -> str:
     if not snapshot:
         return SYSTEM_PROMPT_BASE + "\n\nNo live conditions snapshot is available right now."
@@ -61,7 +69,7 @@ def _build_system_prompt(snapshot: dict | None) -> str:
 
     context = f"""
 
-Current conditions in {location.get("city", "the current location")}:
+Current conditions in {_describe_location(location)}:
 - Aurora score: {aurora.get("score")}/100 (confidence {aurora.get("confidence")}/100)
 - Kp index: {kp}
 - Solar wind: speed {solar_wind.get("speed")} km/s, Bz {solar_wind.get("bz")} nT, density {solar_wind.get("density")} p/cm3

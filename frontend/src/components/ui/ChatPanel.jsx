@@ -8,10 +8,13 @@ import { postChatMessage } from '../../services/apiClient';
  * proxy). This fixes the old project's AIChatPanel, which called the
  * Anthropic API directly from the browser with no key and never worked.
  *
+ * `location` (`{ place }` or `{ lat, lon }`, null for the default) is what the dashboard is currently
+ * showing, so answers are about the viewer's location and not always the default one.
+ *
  * Free users get a daily message allowance (the reply carries `remaining`; a 429 means it is
  * used up). Pass holders get `remaining: null` and no limit.
  */
-function ChatPanel({ embedded = false }) {
+function ChatPanel({ embedded = false, location = null }) {
   const [messages, setMessages] = useState([
     { role: 'assistant', text: "Ask me about tonight's aurora conditions, the forecast, or what to expect." },
   ]);
@@ -37,7 +40,7 @@ function ChatPanel({ embedded = false }) {
     setError(null);
 
     try {
-      const res = await postChatMessage(trimmed);
+      const res = await postChatMessage(trimmed, location);
       setRemaining(res?.remaining ?? null);
       setMessages((prev) => [...prev, { role: 'assistant', text: res?.reply || "I couldn't come up with a reply — try asking again." }]);
     } catch (err) {

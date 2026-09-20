@@ -3,7 +3,7 @@ import { Brain, MessageSquare } from 'lucide-react';
 import ChatPanel from '../ui/ChatPanel';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 
-function AIAssistantPage({ snapshot, tier }) {
+function AIAssistantPage({ snapshot, tier, chatLocation = null }) {
   const aurora = snapshot?.aurora;
 
   return (
@@ -19,7 +19,7 @@ function AIAssistantPage({ snapshot, tier }) {
         <h3 className="text-base font-semibold mb-4 text-purple-400 flex items-center gap-2">
           <MessageSquare className="w-5 h-5" /> Chat
         </h3>
-        <ChatPanel />
+        <ChatPanel location={chatLocation} />
       </div>
     </div>
   );

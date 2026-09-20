@@ -15,7 +15,7 @@ from collections import OrderedDict, deque
 from app.core.config import settings
 from app.modules.astronomy.service import get_astronomy
 from app.modules.aurora.scorer import compute_aurora_score
-from app.modules.dashboard.places import NEAREST_PLACE_MAX_KM, nearest_place, snap_to_grid
+from app.modules.dashboard.places import NEAREST_PLACE_MAX_KM, PLACES, nearest_place, place_id, snap_to_grid
 from app.modules.dashboard.schemas import DashboardSnapshot, KeyFactor, Location, Weather
 from app.modules.regional_aurora.kp_latitude import aurora_probability_from_kp_band
 from app.modules.weather.service import get_weather_for_point
@@ -31,6 +31,10 @@ DEVICE_LOCATION_CITY = "Your location"
 
 class LocationBusy(Exception):
     """Too many upstream weather fetches this minute; try again shortly."""
+
+
+class UnknownPlace(Exception):
+    """A place id that isn't one of the curated places."""
 
 
 class LocationWeatherCache:
@@ -135,3 +139,19 @@ async def build_device_snapshot(base: DashboardSnapshot, lat: float, lon: float)
     else:
         dark_sky.estimated = True
     return snapshot
+
+
+async def snapshot_for_selection(
+    base: DashboardSnapshot, *, place: str | None = None, lat: float | None = None, lon: float | None = None
+) -> DashboardSnapshot:
+    """The snapshot for a viewer's chosen location: a curated `place` id, or browser `lat` + `lon`.
+    The default place is `base` itself (the tick's snapshot, AI adjustment included). Raises
+    `UnknownPlace` / `LocationBusy`; callers decide how loudly to fail."""
+    if place is None:
+        return await build_device_snapshot(base, lat, lon)
+    if place not in PLACES:
+        raise UnknownPlace(place)
+    if place == place_id(settings.DEFAULT_CITY):
+        return base
+    loc = PLACES[place]
+    return await build_location_snapshot(base, loc["lat"], loc["lon"], loc["city"])

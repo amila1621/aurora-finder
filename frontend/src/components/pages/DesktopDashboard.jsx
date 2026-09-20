@@ -22,7 +22,7 @@ import { fmt, fmtInt, kpStatus } from '../ui/format';
  * `tier` gates the forward-looking widgets (Kp forecast, flares, viewing window) — the
  * live score/weather/map stay free regardless of tier.
  */
-export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0 }) {
+export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0, chatLocation = null }) {
   const locked = tier !== 'premium';
   const spaceWeather = snapshot?.space_weather;
   const weather = snapshot?.weather;
@@ -137,7 +137,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0 
               </h3>
             </div>
             <div className="px-4 pb-4 flex-1 min-h-0">
-              <ChatPanel embedded />
+              <ChatPanel embedded location={chatLocation} />
             </div>
           </div>
         </div>

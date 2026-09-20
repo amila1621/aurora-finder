@@ -6,6 +6,13 @@ const PLACE_STORAGE_KEY = 'aurorafinder_place';
  * or `{ kind: 'device', lat, lon }`. */
 export const DEFAULT_SELECTION = { kind: 'default' };
 
+/** The `{ place }` / `{ lat, lon }` shape the API takes for a selection, or `null` for the default. */
+export function locationQuery(selection) {
+  if (selection.kind === 'place') return { place: selection.id };
+  if (selection.kind === 'device') return { lat: selection.lat, lon: selection.lon };
+  return null;
+}
+
 function readStoredPlace() {
   try {
     return localStorage.getItem(PLACE_STORAGE_KEY);

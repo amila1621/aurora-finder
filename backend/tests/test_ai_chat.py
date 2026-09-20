@@ -7,8 +7,14 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from app.core.cache import cache
 from app.core.config import settings
 from app.main import app
+from app.modules.ai_chat.service import _build_system_prompt
+from app.modules.dashboard import location_service
+from app.modules.dashboard.fixture import build_fixture_snapshot
+from app.modules.dashboard.location_service import LocationWeatherCache
+from app.modules.dashboard.schemas import Weather
 from app.modules.ai_chat.quota import WINDOW_SECONDS, ChatQuota, chat_quota
 from app.modules.auth.dependencies import get_current_account, get_current_tier
 
@@ -111,6 +117,68 @@ class TestValidation:
         _as("premium", account_id=9)
         res = await http_client.post("/api/ai/chat", json={"message": message})
         assert res.status_code == 422
+
+
+class TestChatLocation:
+    """The reply is about the location the viewer picked; a lookup that can't be served falls back to
+    the default location rather than failing the chat."""
+
+    @pytest_asyncio.fixture
+    async def seen(self, http_client, monkeypatch):
+        snapshots = []
+
+        async def capturing_reply(message, snapshot):
+            snapshots.append(snapshot)
+            return "ok"
+
+        async def fake_weather(lat, lon):
+            return Weather(source="open_meteo", temperature_c=-7.0, cloud_cover_pct=10)
+
+        monkeypatch.setattr("app.modules.ai_chat.router.get_chat_reply", capturing_reply)
+        monkeypatch.setattr(location_service, "get_weather_for_point", fake_weather)
+        monkeypatch.setattr(location_service, "location_weather_cache", LocationWeatherCache(300, 30))
+        await cache.set(build_fixture_snapshot().model_dump(mode="json"))
+        _as("premium", account_id=9)
+        yield snapshots
+        await cache.set(None)
+
+    async def test_no_location_uses_the_default_snapshot(self, http_client, seen):
+        await http_client.post("/api/ai/chat", json={"message": "hi"})
+        assert seen[0]["location"]["city"] == "Rovaniemi, Finland"
+
+    async def test_place_uses_that_places_conditions(self, http_client, seen):
+        res = await http_client.post("/api/ai/chat", json={"message": "hi", "place": "sodankyla"})
+        assert res.status_code == 200
+        assert seen[0]["location"]["city"] == "Sodankylä, Finland"
+        assert seen[0]["weather"]["temperature_c"] == -7.0
+
+    async def test_browser_coordinates_use_that_location(self, http_client, seen):
+        await http_client.post("/api/ai/chat", json={"message": "hi", "lat": 48.2, "lon": 16.4})
+        assert seen[0]["location"]["city"] == "Your location"
+        assert seen[0]["weather"]["temperature_c"] == -7.0
+
+    async def test_unknown_place_falls_back_to_the_default(self, http_client, seen):
+        res = await http_client.post("/api/ai/chat", json={"message": "hi", "place": "atlantis"})
+        assert res.status_code == 200
+        assert seen[0]["location"]["city"] == "Rovaniemi, Finland"
+
+    async def test_busy_upstream_falls_back_to_the_default(self, http_client, seen, monkeypatch):
+        monkeypatch.setattr(location_service, "location_weather_cache", LocationWeatherCache(300, 0))
+        res = await http_client.post("/api/ai/chat", json={"message": "hi", "place": "kemi"})
+        assert res.status_code == 200
+        assert seen[0]["location"]["city"] == "Rovaniemi, Finland"
+
+    @pytest.mark.parametrize(
+        "extra",
+        [{"lat": 48.2}, {"lon": 16.4}, {"place": "kemi", "lat": 65.7, "lon": 24.5}, {"lat": 95, "lon": 0}],
+    )
+    async def test_rejects_malformed_locations(self, http_client, seen, extra):
+        res = await http_client.post("/api/ai/chat", json={"message": "hi", **extra})
+        assert res.status_code == 422
+
+    async def test_prompt_names_the_location_with_coordinates(self):
+        prompt = _build_system_prompt(build_fixture_snapshot().model_dump(mode="json"))
+        assert "Rovaniemi, Finland (lat 66.50, lon 25.70)" in prompt
 
 
 class TestChatQuota:

@@ -4,7 +4,7 @@ import { Activity } from 'lucide-react';
 
 import { useAuth } from './context/AuthContext';
 import { useDashboardSocket } from './hooks/useDashboardSocket';
-import { useLocationSelection } from './hooks/useLocationSelection';
+import { locationQuery, useLocationSelection } from './hooks/useLocationSelection';
 import { useLocationSnapshot } from './hooks/useLocationSnapshot';
 import { usePlaces } from './hooks/usePlaces';
 
@@ -32,7 +32,7 @@ import AuthButton from './components/ui/AuthButton';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
-function renderPage(currentPage, snapshot, tier, mapInitialOffset) {
+function renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation) {
   switch (currentPage) {
     case 'home':
       return <HomePage snapshot={snapshot} tier={tier} />;
@@ -51,7 +51,7 @@ function renderPage(currentPage, snapshot, tier, mapInitialOffset) {
     case 'map':
       return <AuroraMapPage tier={tier} initialOffset={mapInitialOffset} />;
     case 'ai':
-      return <AIAssistantPage snapshot={snapshot} tier={tier} />;
+      return <AIAssistantPage snapshot={snapshot} tier={tier} chatLocation={chatLocation} />;
     default:
       return <HomePage snapshot={snapshot} />;
   }
@@ -80,6 +80,9 @@ function Dashboard() {
   const { selection, locating, error: geoError, selectDefault, selectPlace, selectDevice } = useLocationSelection();
   const { data: locationSnapshot, loading: locationLoading, error: locationError } = useLocationSnapshot(selection, token);
   const snapshot = locationSnapshot || defaultSnapshot;
+  // Only send a location to the chat when the dashboard is really showing it — if that lookup failed
+  // and Rovaniemi is on screen, the chat should talk about Rovaniemi too.
+  const chatLocation = locationSnapshot ? locationQuery(selection) : null;
   const defaultPlaceId = places.find((p) => p.city === defaultSnapshot?.location?.city)?.id;
 
   // A remembered place the backend no longer knows about — fall back rather than error forever.
@@ -146,10 +149,10 @@ function Dashboard() {
 
       <main className={`flex-1 overflow-auto pb-20 md:pb-1 transition-opacity ${locationLoading ? 'opacity-50' : ''}`}>
         <div className="hidden md:block">
-          <DesktopDashboard snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />
+          <DesktopDashboard snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} chatLocation={chatLocation} />
         </div>
         <div className="md:hidden">
-          {renderPage(currentPage, snapshot, tier, mapInitialOffset)}
+          {renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation)}
         </div>
       </main>
 
