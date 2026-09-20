@@ -23,7 +23,6 @@ import PricingPage from './components/pages/PricingPage';
 import CreatePasswordPage from './components/pages/CreatePasswordPage';
 
 import LocationPicker from './components/ui/LocationPicker';
-import KpBadge from './components/ui/KpBadge';
 import ConnectionStatus from './components/ui/ConnectionStatus';
 import MobileBottomNav from './components/ui/MobileBottomNav';
 import LoadingScreen from './components/ui/LoadingScreen';
@@ -103,8 +102,6 @@ function Dashboard() {
         ? "Couldn't refresh this location just now — showing the last update."
         : null);
 
-  const kp = snapshot.space_weather?.kp?.value;
-
   return (
     <div className="bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 text-white flex flex-col min-h-screen">
       <header className="bg-slate-900/75 backdrop-blur-md border-b border-purple-500/35 flex-shrink-0 relative z-[9999]">
@@ -140,8 +137,6 @@ function Dashboard() {
           </div>
 
           <ConnectionStatus connected={connected} usingFallback={usingFallback} lastUpdated={lastUpdated} />
-
-          <KpBadge kp={kp} />
 
           <div className="flex items-center gap-3 flex-shrink-0 ml-auto">
             <TierBadge tier={tier} />
