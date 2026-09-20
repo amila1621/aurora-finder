@@ -1,9 +1,10 @@
 import React from 'react';
 import { Video } from 'lucide-react';
 import WebcamCard from '../ui/WebcamCard';
+import { mergeWebcams } from '../../config/webcams';
 
 function WebcamsPage({ snapshot }) {
-  const webcams = snapshot?.webcams ?? [];
+  const webcams = mergeWebcams(snapshot?.webcams);
 
   return (
     <div className="p-3">

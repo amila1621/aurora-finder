@@ -6,6 +6,7 @@ import DarkSkyWidget from '../ui/DarkSkyWidget';
 import KpForecastChart from '../ui/KpForecastChart';
 import SolarWindWidget from '../ui/SolarWindWidget';
 import WebcamCard from '../ui/WebcamCard';
+import { mergeWebcams } from '../../config/webcams';
 import RegionalAuroraMap from '../ui/RegionalAuroraMap';
 import ChatPanel from '../ui/ChatPanel';
 import StatTile from '../ui/StatTile';
@@ -28,7 +29,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
   const weather = snapshot?.weather;
   const astronomy = snapshot?.astronomy;
   const aurora = snapshot?.aurora;
-  const webcams = snapshot?.webcams ?? [];
+  const webcams = mergeWebcams(snapshot?.webcams);
   const location = snapshot?.location;
   const kp = spaceWeather?.kp?.value;
   const status = kpStatus(kp);
@@ -119,7 +120,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
             {webcams.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-6">No webcam feeds reporting yet.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-h-[34rem] overflow-y-auto pr-1">
                 {webcams.map((webcam) => (
                   <WebcamCard key={webcam.id} webcam={webcam} />
                 ))}
