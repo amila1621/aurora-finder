@@ -88,6 +88,10 @@ bare asyncio loop — a failed tick is logged and the loop continues.
 `GET /api/dashboard/latest` serves the cached snapshot (503 before the first tick runs);
 `WS /ws/dashboard` sends the cached snapshot on connect, then one message per tick.
 
+The tick is for the default location only. Viewers can pick another place (or use their browser location)
+through `GET /api/dashboard/at`, which builds a snapshot on request instead — see `dashboard` in
+`backend/app/modules/CLAUDE.md`. History, the AI adjustment and the WebSocket stay default-location-only.
+
 ### `DashboardSnapshot` is the one shared contract
 
 Every module builds against `backend/app/modules/dashboard/schemas.py` (pydantic) — this is the
@@ -124,6 +128,7 @@ resolves.
 
 ### Default location
 
-Single fixed location for v1: Rovaniemi, Finland (`DEFAULT_LAT`/`DEFAULT_LON`/`DEFAULT_CITY`).
-Multi-location support is explicitly out of scope until a future phase — don't build toward it
-speculatively.
+Rovaniemi, Finland (`DEFAULT_LAT`/`DEFAULT_LON`/`DEFAULT_CITY`) is the default: it's what the tick computes,
+what the WebSocket pushes and what history records. A viewer can switch to one of the regional map's
+curated Finnish places, or to their browser location, via `/api/dashboard/at`. Don't extend that into
+per-viewer WebSocket subscriptions or per-location history without asking — the tick is deliberately global.

@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     DEFAULT_LON: float = 25.7
     DEFAULT_CITY: str = "Rovaniemi, Finland"
 
+    # Per-viewer locations (GET /api/dashboard/at). Weather for a place/grid cell is cached this long
+    # (Kp, score and astronomy are recomputed on every request). At most LOCATION_FETCH_LIMIT_PER_MINUTE
+    # upstream weather fetches happen per minute across all locations, which caps Open-Meteo usage
+    # even if someone walks the coordinate grid.
+    LOCATION_WEATHER_TTL_SECONDS: int = 300
+    LOCATION_FETCH_LIMIT_PER_MINUTE: int = 30
+
     # Auth (JWT) — server-side only
     JWT_SECRET_KEY: str = "changeme-dev-secret"
     JWT_ALGORITHM: str = "HS256"

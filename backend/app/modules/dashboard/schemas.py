@@ -76,6 +76,11 @@ class DarkSkyInfo(BaseModel):
     local_bortle: int
     required_bortle: int
     is_visible: bool
+    # Only set for a browser-supplied location, whose Bortle is borrowed from the nearest curated
+    # place: `nearest_place`/`nearest_distance_km` say which, `estimated` means none was close enough.
+    nearest_place: str | None = None
+    nearest_distance_km: int | None = None
+    estimated: bool = False
 
 
 class Astronomy(BaseModel):

@@ -59,6 +59,26 @@ export function getLatestSnapshot() {
   return request('/api/dashboard/latest');
 }
 
+/** GET /api/places — [{ id, name, city, lat, lon }] the viewer can pick from, sorted by name. */
+export function getPlaces() {
+  return request('/api/places');
+}
+
+/**
+ * GET /api/dashboard/at — DashboardSnapshot for a curated place (`{ place: id }`) or a
+ * browser-supplied location (`{ lat, lon }`). Kp/solar wind/webcams are still the global values.
+ */
+export function getSnapshotAt({ place, lat, lon }) {
+  const params = new URLSearchParams();
+  if (place) {
+    params.set('place', place);
+  } else {
+    params.set('lat', lat);
+    params.set('lon', lon);
+  }
+  return request(`/api/dashboard/at?${params}`);
+}
+
 /** GET /api/history/range?from=&to= — persisted snapshots/rollups in range. */
 export function getHistoryRange(from, to) {
   const params = new URLSearchParams();
@@ -78,11 +98,15 @@ export function getRegionalAuroraForecast() {
   return request('/api/regional-aurora/forecast');
 }
 
-/** POST /api/ai/chat — { message } in, { reply } out. Server-side Claude proxy. */
-export function postChatMessage(message) {
+/**
+ * POST /api/ai/chat — { message } in, { reply } out. Server-side Claude proxy. `location` is the
+ * `{ place }` or `{ lat, lon }` the dashboard is showing (omit for the default), so the reply is
+ * about those conditions.
+ */
+export function postChatMessage(message, location = null) {
   return request('/api/ai/chat', {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, ...(location || {}) }),
   });
 }
 

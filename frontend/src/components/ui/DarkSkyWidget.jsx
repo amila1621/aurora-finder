@@ -26,7 +26,14 @@ function DarkSkyWidget({ darkSky, city, embedded = false }) {
     );
   }
 
-  const { local_bortle: bortle, required_bortle: requiredBortle, is_visible: isVisible } = darkSky;
+  const {
+    local_bortle: bortle,
+    required_bortle: requiredBortle,
+    is_visible: isVisible,
+    nearest_place: nearestPlace,
+    nearest_distance_km: nearestKm,
+    estimated,
+  } = darkSky;
   const currentColor = BORTLE_COLORS[Math.max(1, Math.min(9, bortle)) - 1];
 
   return (
@@ -47,7 +54,7 @@ function DarkSkyWidget({ darkSky, city, embedded = false }) {
       </div>
 
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <p className="text-xs text-gray-400">Bortle Scale (local)</p>
+        <p className="text-xs text-gray-400">{estimated ? 'Bortle Scale (estimated)' : 'Bortle Scale (local)'}</p>
         <div className="flex-shrink-0 text-right">
           <span className={`text-3xl font-bold leading-none ${getBortleTextColor(bortle)}`} style={{ textShadow: `0 0 16px ${currentColor}60` }}>
             {bortle}
@@ -74,6 +81,14 @@ function DarkSkyWidget({ darkSky, city, embedded = false }) {
           );
         })}
       </div>
+
+      {(nearestPlace || estimated) && (
+        <p className="text-[11px] text-gray-500 mb-3">
+          {estimated
+            ? 'No light-pollution data near you, so this is a rough estimate.'
+            : `Sky brightness taken from ${nearestPlace}, ${nearestKm} km away.`}
+        </p>
+      )}
 
       <div className={`rounded-lg p-3 border ${isVisible ? 'bg-green-500/20 border-green-500/45' : 'bg-orange-500/20 border-orange-500/45'}`}>
         <div className="flex items-center gap-2 mb-1">

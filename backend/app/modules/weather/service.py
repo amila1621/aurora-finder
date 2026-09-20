@@ -94,6 +94,11 @@ async def get_weather(lat: float, lon: float, city: str, timezone: str) -> Weath
         source = "open_meteo"
         reading = await fetch_open_meteo(lat, lon, timezone)
 
+    cloud_cover = await _resolve_cloud_cover(reading, source, lat, lon, timezone)
+    return _build_weather(source, reading, cloud_cover)
+
+
+def _build_weather(source: str, reading: WeatherReading, cloud_cover: float | None) -> Weather:
     feels_like = None
     if reading.temperature_c is not None:
         feels_like = feels_like_c(
@@ -101,8 +106,6 @@ async def get_weather(lat: float, lon: float, city: str, timezone: str) -> Weath
             reading.wind_speed_kmh or 0.0,
             reading.humidity_pct or 0.0,
         )
-
-    cloud_cover = await _resolve_cloud_cover(reading, source, lat, lon, timezone)
 
     return Weather(
         source=source,
@@ -115,3 +118,14 @@ async def get_weather(lat: float, lon: float, city: str, timezone: str) -> Weath
         pressure_hpa=reading.pressure_hpa,
         visibility_m=_round_int(reading.visibility_m),
     )
+
+
+async def get_weather_for_point(lat: float, lon: float) -> Weather:
+    """Open-Meteo only, by coordinates — for any location other than the default one.
+
+    Deliberately skips `get_weather`: its FMI backup query is pinned to the Rovaniemi station and
+    would fill gaps with Rovaniemi's readings, and its last-known-cloud fallback is one global value
+    that would leak between locations.
+    """
+    reading = await fetch_open_meteo(lat, lon, "auto")
+    return _build_weather("open_meteo", reading, reading.cloud_cover_pct)

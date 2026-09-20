@@ -26,7 +26,7 @@ from app.modules.weather.service import get_weather
 
 logger = logging.getLogger(__name__)
 
-# Rovaniemi timezone — matches DEFAULT_LAT/LON/CITY; not yet user-configurable (single-location v1).
+# Rovaniemi timezone — matches DEFAULT_LAT/LON/CITY (the tick only ever serves the default location).
 _DEFAULT_TIMEZONE = "Europe/Helsinki"
 
 
