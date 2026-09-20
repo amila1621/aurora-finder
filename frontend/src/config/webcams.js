@@ -30,16 +30,6 @@ export const WEBCAMS = [
     lon: 24.86,
   },
   {
-    id: 'levi-igloos',
-    name: 'Levi Igloos',
-    location: 'Levi, Kittilä',
-    credit: 'Northern Lights Alert',
-    type: 'embed',
-    url: 'https://www.youtube.com/embed/NkmU8SFjuIY',
-    lat: 67.8,
-    lon: 24.8,
-  },
-  {
     id: 'sodankyla-allsky',
     name: 'Sodankylä all-sky',
     location: 'Sodankylä',
@@ -68,16 +58,6 @@ export const WEBCAMS = [
     url: 'https://www.youtube.com/embed/live_stream?channel=UC7sG1cQ5TFIJarNQa2SSfGw',
     lat: 69.94,
     lon: 27.21,
-  },
-  {
-    id: 'posio',
-    name: 'Posio',
-    location: 'Posio',
-    credit: 'Hotel Lapin Satu',
-    type: 'embed',
-    url: 'https://www.youtube.com/embed/iOmco6eIa-0',
-    lat: 66.1,
-    lon: 28.14,
   },
   {
     id: 'skibotn-allsky',
