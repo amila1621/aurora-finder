@@ -1,0 +1,90 @@
+name: CD
+
+# Deploys to the Hetzner box after CI passes on main. Uses workflow_run so the deploy is gated on the
+# CI workflow and ships exactly the commit CI tested. Never triggered by pull requests.
+# Manual redeploys: Actions tab -> CD -> Run workflow (main only).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits rather than cancelling a deploy mid-flight.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_HOST: 46.62.155.24
+  DEPLOY_USER: root
+  DEPLOY_DIR: /opt/aurora-finder
+  SITE_URL: https://aurorafinder.live
+
+jobs:
+  deploy:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # For workflow_run, github.sha is the default branch tip, not necessarily the commit CI tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Compute image tag
+        run: echo "TAG=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build images (linux/amd64)
+        # The compose file requires DB_PASSWORD/JWT_SECRET_KEY to be *set* for interpolation, but build
+        # never reads them — the real values live only in /opt/aurora-finder/.env on the server.
+        env:
+          DB_PASSWORD: build-placeholder
+          JWT_SECRET_KEY: build-placeholder
+        run: |
+          docker compose -f docker-compose.prod.yml build
+          for img in aurora-finder-backend aurora-finder-web; do
+            docker tag "$img:latest" "$img:$TAG"
+          done
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host deploy
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 15
+          EOF
+
+      - name: Ship images and compose file
+        run: |
+          scp docker-compose.prod.yml "deploy:$DEPLOY_DIR/docker-compose.prod.yml"
+          docker save "aurora-finder-backend:$TAG" "aurora-finder-web:$TAG" | gzip | ssh deploy 'gunzip | docker load'
+
+      - name: Deploy (health-checked, auto-rollback)
+        run: ssh deploy "bash -s -- $TAG" < deploy/remote-deploy.sh
+
+      - name: Verify public site
+        run: |
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$SITE_URL/api/health"
+          echo
+          curl -fsS -o /dev/null -w "GET / -> %{http_code}\n" "$SITE_URL/"

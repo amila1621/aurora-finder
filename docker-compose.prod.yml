@@ -1,0 +1,110 @@
+# Aurora Finder — production stack (deployed to the Hetzner box under /opt/aurora-finder).
+#
+# Lives alongside other projects on the same host, so it is fully self-contained: its own compose
+# project name, network and Postgres volume, and a single published port bound to the docker0
+# gateway (not the public interface). The host's nginx terminates TLS for aurorafinder.live and
+# proxies to that port — see deploy/host-nginx-aurora.conf.
+#
+# Images are built on a dev machine and shipped to the server (the server is too small to build the
+# React app), e.g.:
+#   docker compose -f docker-compose.prod.yml build
+#   docker save aurora-finder-backend aurora-finder-web | ssh root@<host> docker load
+# Secrets come from a `.env` (chmod 600) next to this file on the server — see the ${...:?} vars.
+
+name: aurora-finder
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-aurora_int}
+      POSTGRES_USER: ${DB_USER:-aurora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-aurora} -d ${DB_NAME:-aurora_int}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No `ports:` — only the backend talks to it, over this stack's private network.
+    mem_limit: 256m
+
+  backend:
+    image: aurora-finder-backend:latest
+    platform: linux/amd64
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-aurora_int}
+      DB_USER: ${DB_USER:-aurora}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      DB_SSLMODE: disable
+      PORT: 8000
+      DEBUG: "False"
+      # Same origin as the frontend: the web container proxies /api, /ws, /embed and /admin here.
+      CORS_ORIGIN: https://aurorafinder.live
+      FRONTEND_URL: https://aurorafinder.live
+      BACKEND_PUBLIC_URL: https://aurorafinder.live
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      SNAPSHOT_INTERVAL_SECONDS: ${SNAPSHOT_INTERVAL_SECONDS:-50}
+      HISTORY_RAW_RETENTION_DAYS: ${HISTORY_RAW_RETENTION_DAYS:-7}
+      DEFAULT_LAT: ${DEFAULT_LAT:-66.5}
+      DEFAULT_LON: ${DEFAULT_LON:-25.7}
+      DEFAULT_CITY: ${DEFAULT_CITY:-Rovaniemi, Finland}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_ACCESS_TOKEN_EXPIRE_DAYS: ${JWT_ACCESS_TOKEN_EXPIRE_DAYS:-30}
+      SIGNUP_TOKEN_EXPIRE_HOURS: ${SIGNUP_TOKEN_EXPIRE_HOURS:-48}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_ID_DAY: ${STRIPE_PRICE_ID_DAY:-}
+      STRIPE_PRICE_ID_WEEK: ${STRIPE_PRICE_ID_WEEK:-}
+      STRIPE_PRICE_ID_MONTH: ${STRIPE_PRICE_ID_MONTH:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      # /admin stays off unless explicitly enabled in the server's .env.
+      ADMIN_UI_ENABLED: ${ADMIN_UI_ENABLED:-false}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-8}
+      ADMIN_COOKIE_SECURE: "true"
+    # Migrations run before every start, as in dev. --proxy-headers lets uvicorn trust the
+    # X-Forwarded-* set by the two nginx hops in front (the backend has no published port).
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 512m
+
+  web:
+    image: aurora-finder-web:latest
+    platform: linux/amd64
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        REACT_APP_API_URL: https://aurorafinder.live
+        REACT_APP_WS_URL: wss://aurorafinder.live
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # docker0 gateway, not 0.0.0.0: reachable by the host nginx container, not from the internet.
+      - "172.17.0.1:8090:80"
+    mem_limit: 64m
+
+volumes:
+  postgres_data:

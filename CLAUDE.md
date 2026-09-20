@@ -26,6 +26,18 @@ Run migrations in the container (`docker compose exec backend alembic revision -
 the connection string from `app.core.config.settings.database_url` at runtime, so there's one source of
 truth for DB credentials.
 
+## Deployment
+
+Production is https://aurorafinder.live on a shared Hetzner box (`46.62.155.24`), stack in `/opt/aurora-finder`
+via `docker-compose.prod.yml` (separate from the dev compose file). `.github/workflows/cd.yml` deploys every
+push to `main` once CI passes: builds amd64 images, ships them over SSH, and `deploy/remote-deploy.sh`
+recreates containers, health-checks, and rolls the images back on failure (migrations are not reverted, so
+keep them backward-compatible). Secrets (`DB_PASSWORD`, `JWT_SECRET_KEY`, Stripe/Claude keys) live only in
+`/opt/aurora-finder/.env` on the server. `REACT_APP_*` URLs are baked in at image build (compose build args).
+The host's nginx (another project's container) terminates TLS; its Aurora blocks are in
+`deploy/host-nginx-aurora-*.conf` and are applied by hand, not by CD — that nginx also serves other sites, so
+back up `/home/fashion-insight-app/nginx.conf` and run `nginx -t` before any reload.
+
 ## Architecture
 
 ### The tick loop is the core mechanism
