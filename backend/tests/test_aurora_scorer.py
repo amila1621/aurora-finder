@@ -97,3 +97,60 @@ class TestComputeAuroraScore:
         assert result.ai_available is True
         assert result.ai_adjustment == 7
         assert result.score == max(0, min(100, result.base_score + 7))
+
+
+@pytest.mark.asyncio
+class TestAiAdjustmentThrottle:
+    """The Claude call is shared by all viewers, so it runs at most once per interval."""
+
+    @pytest.fixture(autouse=True)
+    def _fresh_cache(self):
+        from app.modules.aurora import ai_enhancer
+
+        ai_enhancer.reset_cache()
+        yield
+        ai_enhancer.reset_cache()
+
+    def _inputs(self):
+        return (
+            50, 60, 4.0,
+            SolarWind(speed=450, density=5, bz=-3, bt=5),
+            Weather(source="fmi", temperature_c=-5, cloud_cover_pct=20),
+        )
+
+    async def test_reuses_last_adjustment_within_interval_then_refreshes(self, monkeypatch):
+        from app.modules.aurora import ai_enhancer
+
+        now = [1000.0]
+        calls = []
+
+        async def fake_request(*args):
+            calls.append(now[0])
+            return 4, "looks good"
+
+        monkeypatch.setattr(ai_enhancer.time, "monotonic", lambda: now[0])
+        monkeypatch.setattr(ai_enhancer, "_request_adjustment", fake_request)
+        interval = ai_enhancer.settings.AI_ADJUSTMENT_INTERVAL_SECONDS
+
+        for _ in range(3):  # ticks 50s apart, all inside one interval
+            assert await ai_enhancer.get_ai_adjustment(*self._inputs()) == (4, "looks good")
+            now[0] += 50
+        assert len(calls) == 1
+
+        now[0] += interval
+        await ai_enhancer.get_ai_adjustment(*self._inputs())
+        assert len(calls) == 2
+
+    async def test_failure_is_not_cached_and_retries_next_tick(self, monkeypatch):
+        from app.modules.aurora import ai_enhancer
+
+        calls = []
+
+        async def failing_request(*args):
+            calls.append(1)
+            return 0, None
+
+        monkeypatch.setattr(ai_enhancer, "_request_adjustment", failing_request)
+        assert await ai_enhancer.get_ai_adjustment(*self._inputs()) == (0, None)
+        assert await ai_enhancer.get_ai_adjustment(*self._inputs()) == (0, None)
+        assert len(calls) == 2

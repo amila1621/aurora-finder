@@ -19,6 +19,15 @@ class Settings(BaseSettings):
 
     # AI — server-side only, never exposed to the frontend bundle
     CLAUDE_API_KEY: str = ""
+    # The aurora-score Claude nudge is shared by every viewer, so its cost is fixed per hour, not
+    # per user. It runs at most this often; ticks in between reuse the last adjustment.
+    AI_ADJUSTMENT_INTERVAL_SECONDS: int = 300
+    # /api/ai/chat: pass holders are unlimited. Everyone else gets this many messages per rolling
+    # 24h (keyed by account, else client IP), plus a global free-tier ceiling that caps spend even
+    # if per-client keys are spoofed. 0 disables free chat entirely.
+    AI_CHAT_FREE_DAILY_LIMIT: int = 5
+    AI_CHAT_FREE_GLOBAL_DAILY_LIMIT: int = 500
+    AI_CHAT_MAX_MESSAGE_CHARS: int = 1000
 
     # Scheduler / history
     SNAPSHOT_INTERVAL_SECONDS: int = 50
@@ -40,8 +49,8 @@ class Settings(BaseSettings):
     STRIPE_PUBLISHABLE_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
     STRIPE_PRICE_ID_DAY: str = ""
+    STRIPE_PRICE_ID_3DAY: str = ""
     STRIPE_PRICE_ID_WEEK: str = ""
-    STRIPE_PRICE_ID_MONTH: str = ""
 
     # Where Stripe Checkout redirects back to after payment
     FRONTEND_URL: str = "http://localhost:3000"

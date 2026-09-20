@@ -40,7 +40,9 @@ async function request(path, options = {}) {
     } catch (_) {
       // response wasn't JSON — ignore, fall back to generic message
     }
-    throw new Error(detail || `Request to ${path} failed (${res.status}).`);
+    const error = new Error(detail || `Request to ${path} failed (${res.status}).`);
+    error.status = res.status;
+    throw error;
   }
 
   if (res.status === 204) return null;

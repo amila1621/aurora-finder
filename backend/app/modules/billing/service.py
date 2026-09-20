@@ -1,4 +1,4 @@
-"""Stripe checkout session creation + webhook handling for one-time day/week/month passes.
+"""Stripe checkout session creation + webhook handling for one-time day/3-day/week passes.
 
 Passes are one-time purchases, not subscriptions — `mode="payment"`, no recurring price IDs.
 Fulfillment (granting the entitlement) is gated on `payment_status == "paid"` and handled for
@@ -25,14 +25,17 @@ from app.modules.billing.schemas import Plan, SessionStatusResponse
 
 PLAN_PRICE_IDS: dict[Plan, str] = {
     "day": settings.STRIPE_PRICE_ID_DAY,
+    "3day": settings.STRIPE_PRICE_ID_3DAY,
     "week": settings.STRIPE_PRICE_ID_WEEK,
-    "month": settings.STRIPE_PRICE_ID_MONTH,
 }
 
-PLAN_DURATIONS: dict[Plan, timedelta] = {
+# Keyed by str, not Plan: "month" is no longer sold, but a checkout started before it was
+# dropped can still complete, and its webhook must fulfill rather than KeyError into a retry loop.
+PLAN_DURATIONS: dict[str, timedelta] = {
     "day": timedelta(days=1),
+    "3day": timedelta(days=3),
     "week": timedelta(days=7),
-    "month": timedelta(days=30),
+    "month": timedelta(days=30),  # legacy — not purchasable
 }
 
 
@@ -86,7 +89,7 @@ async def fulfill_checkout_session(session: AsyncSession, stripe_session: stripe
         session, email, stripe_customer_id=stripe_session.customer
     )
 
-    plan: Plan = stripe_session.metadata["plan"]
+    plan = stripe_session.metadata["plan"]
     starts_at = datetime.now(UTC)
     entitlement = Entitlement(
         account_id=account.id,

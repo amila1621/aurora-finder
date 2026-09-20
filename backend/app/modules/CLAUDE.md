@@ -2,8 +2,8 @@
 
 Each module is self-contained: `client.py` (external API calls), `service.py` (orchestration/business
 logic), `schemas.py` (pydantic models), `router.py` (FastAPI routes) where applicable. Only the modules with
-non-obvious behaviour are described here; the rest (`dashboard`, `space_weather`, `astronomy`, `vision`,
-`ai_chat`) are what their names say.
+non-obvious behaviour are described here; the rest (`dashboard`, `space_weather`, `astronomy`, `vision`)
+are what their names say.
 
 - `weather` — FMI primary / Open-Meteo fallback (`Weather.source` tells you which answered). FMI's cloud
   cover (a manual-observation okta field) is intermittently missing for an hour or more, so cloud cover alone
@@ -12,6 +12,14 @@ non-obvious behaviour are described here; the rest (`dashboard`, `space_weather`
   `base_score` is a deterministic heuristic (kp + solar wind + cloud cover) and is **always**
   authoritative; `ai_adjustment` is a bounded `[-10, 10]` Claude-based nudge that defaults to 0
   if the AI call is unavailable, fails, or times out. Never let AI unavailability break scoring.
+  The nudge is one global value, not per viewer: `ai_enhancer` calls Claude at most once per
+  `AI_ADJUSTMENT_INTERVAL_SECONDS` (default 300) and reuses the last successful result on the ticks
+  in between (failures aren't cached, so they retry next tick).
+- `ai_chat` — `POST /api/ai/chat`, a Claude Haiku proxy. Pass holders (premium tier) are unlimited;
+  everyone else is metered by `quota.py`: `AI_CHAT_FREE_DAILY_LIMIT` messages per rolling 24h per account
+  (else per client IP) plus a global free ceiling `AI_CHAT_FREE_GLOBAL_DAILY_LIMIT`, then 429. The global
+  ceiling is the real spend cap — prod trusts a client-suppliable `X-Forwarded-For`, so per-IP keys can be
+  dodged. State is in-memory, so it resets on restart/deploy.
 - `regional_aurora` — per-location "site score" for many places across Finland (the map page),
   as opposed to `aurora`, which scores the single fixed location. Fuses NOAA OVATION oval
   probability, cloud-cover forecast in tonight's viewing window, and light pollution. Entirely
@@ -32,7 +40,8 @@ non-obvious behaviour are described here; the rest (`dashboard`, `space_weather`
   The real access token is never put in a URL: the WebSocket connect query param instead
   carries a 60s single-purpose `ws_ticket` minted via `POST /api/auth/ws-ticket` (an
   authenticated REST call, so the real token only ever travels as an `Authorization` header).
-- `billing` — Stripe Checkout (one-time day/week/month passes, not subscriptions) + webhook.
+- `billing` — Stripe Checkout (one-time day/3-day/week passes, not subscriptions; `month` is retired but
+  still fulfilled for checkouts started before it was dropped) + webhook.
   The webhook (`checkout.session.completed`) is the only place an entitlement is ever created —
   never trust a client-side success redirect. `session-status` mints the post-checkout
   password-setup token once the webhook has landed (polled by the frontend to cover the race),

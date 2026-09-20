@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Plan = Literal["day", "week", "month"]
+Plan = Literal["day", "3day", "week"]
 
 
 class CheckoutRequest(BaseModel):

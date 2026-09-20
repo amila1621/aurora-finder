@@ -3,27 +3,39 @@ import { Link } from 'react-router-dom';
 import { Sparkles, Check, Loader2 } from 'lucide-react';
 import { postCheckout } from '../../services/apiClient';
 
-// Trip-length framing, deliberately not "day/week/month pass" — the audience is tourists
-// planning a trip, not habitual subscribers, and these are one-time purchases either way.
+// Display-only amounts in EUR cents — must match the Stripe prices behind STRIPE_PRICE_ID_*.
+// Checkout charges whatever Stripe has; changing a number here does not change what is billed.
+const formatEur = (cents) => `€${(cents / 100).toFixed(2)}`;
+
+// Trip-length framing, not "subscription" language — the audience is tourists planning a trip,
+// and these are one-time purchases. The 3-day pass is highlighted because it matches a typical
+// Lapland stay. Prices are set well above Stripe's fixed per-charge fee, and the AI/server cost of
+// serving one more pass holder is pennies, so the discounts on longer passes are deliberate.
 const PLANS = [
   {
     plan: 'day',
-    title: 'Weekend',
+    title: 'Day Pass',
     subtitle: '24-hour pass',
-    features: ['Kp forecast', 'Flare alerts', 'Optimal viewing window', 'Historical charts'],
+    priceCents: 299,
+    days: 1,
+    features: ['Kp forecast', 'Flare alerts', 'Optimal viewing window', 'Historical charts', 'Unlimited AI chat'],
   },
   {
-    plan: 'week',
-    title: 'Week',
-    subtitle: '7-day pass',
-    features: ['Everything in Weekend', 'Covers a full trip'],
+    plan: '3day',
+    title: '3-Day Pass',
+    subtitle: '72-hour pass',
+    priceCents: 599,
+    days: 3,
+    features: ['Everything in Day Pass', 'Covers a typical Lapland trip'],
     highlight: true,
   },
   {
-    plan: 'month',
-    title: 'Month',
-    subtitle: '30-day pass',
-    features: ['Everything in Week', 'Best value for a longer stay'],
+    plan: 'week',
+    title: 'Week Pass',
+    subtitle: '7-day pass',
+    priceCents: 899,
+    days: 7,
+    features: ['Everything in 3-Day Pass', 'Best value for a longer stay'],
   },
 ];
 
@@ -52,16 +64,16 @@ function PricingPage() {
             <h1 className="text-2xl font-bold text-white">Get the full forecast</h1>
           </div>
           <p className="text-sm text-gray-400 max-w-lg mx-auto">
-            The live score, weather, and regional map are always free. A pass unlocks the Kp
-            forecast, flare alerts, the optimal viewing window, and historical charts for your
-            trip.
+            The live score, weather, and regional map are always free, and so are a few AI chat
+            messages a day. A pass unlocks the Kp forecast, flare alerts, the optimal viewing
+            window, historical charts, and unlimited AI chat for your trip.
           </p>
         </div>
 
         {error && <p className="text-sm text-red-400 text-center">{error}</p>}
 
         <div className="grid sm:grid-cols-3 gap-4">
-          {PLANS.map(({ plan, title, subtitle, features, highlight }) => (
+          {PLANS.map(({ plan, title, subtitle, features, highlight, priceCents, days }) => (
             <div
               key={plan}
               className={`rounded-2xl p-5 border backdrop-blur-sm flex flex-col gap-4 ${
@@ -69,8 +81,24 @@ function PricingPage() {
               }`}
             >
               <div>
-                <h2 className="text-lg font-bold text-white">{title}</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-white">{title}</h2>
+                  {highlight && (
+                    <span className="text-[10px] font-semibold uppercase tracking-wide bg-purple-500/30 text-purple-200 rounded-full px-2 py-0.5">
+                      Most popular
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-gray-400">{subtitle}</p>
+              </div>
+              <div>
+                <p className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-bold text-white">{formatEur(priceCents)}</span>
+                  <span className="text-xs text-gray-400">one-time</span>
+                </p>
+                <p className="text-xs text-gray-400 mt-1 h-4">
+                  {days > 1 ? `≈ ${formatEur(Math.round(priceCents / days))} per day` : 'Single 24-hour access'}
+                </p>
               </div>
               <ul className="space-y-1.5 flex-1">
                 {features.map((f) => (
@@ -90,14 +118,14 @@ function PricingPage() {
                 }`}
               >
                 {loadingPlan === plan && <Loader2 className="w-4 h-4 animate-spin" />}
-                Get {title}
+                Get {title} · {formatEur(priceCents)}
               </button>
             </div>
           ))}
         </div>
 
         <p className="text-xs text-center text-gray-500">
-          One-time payment, no subscription. Already have a pass?{' '}
+          One-time payment in EUR, no subscription, no auto-renewal. Already have a pass?{' '}
           <Link to="/login" className="text-purple-300 hover:text-purple-200 underline">
             Log in
           </Link>

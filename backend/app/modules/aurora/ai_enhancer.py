@@ -9,8 +9,10 @@ breaking the aurora score (and therefore the whole dashboard snapshot).
 import asyncio
 import json
 import logging
+import time
 
 from app.core.ai_client import get_ai_client
+from app.core.config import settings
 from app.modules.dashboard.schemas import SolarWind, Weather
 
 logger = logging.getLogger(__name__)
@@ -22,7 +24,38 @@ MIN_ADJUSTMENT = -10
 MAX_ADJUSTMENT = 10
 
 
+# Last successful (monotonic timestamp, adjustment, rationale). The nudge is one global value shared
+# by every viewer, so the Claude call runs at most once per AI_ADJUSTMENT_INTERVAL_SECONDS and the
+# ticks in between reuse it — the base score underneath still updates every tick.
+_last_result: tuple[float, int, str | None] | None = None
+
+
+def reset_cache() -> None:
+    global _last_result
+    _last_result = None
+
+
 async def get_ai_adjustment(
+    base_score: int,
+    confidence: int,
+    kp: float,
+    solar_wind: SolarWind,
+    weather: Weather,
+) -> tuple[int, str | None]:
+    global _last_result
+    now = time.monotonic()
+    if _last_result is not None and now - _last_result[0] < settings.AI_ADJUSTMENT_INTERVAL_SECONDS:
+        return _last_result[1], _last_result[2]
+
+    adjustment, rationale = await _request_adjustment(base_score, confidence, kp, solar_wind, weather)
+    # Only a successful call is cached (a rationale is only ever set alongside one — see
+    # _parse_adjustment), so a failure or missing key is retried on the next tick.
+    if rationale is not None:
+        _last_result = (now, adjustment, rationale)
+    return adjustment, rationale
+
+
+async def _request_adjustment(
     base_score: int,
     confidence: int,
     kp: float,

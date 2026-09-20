@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Send, Sparkles, Loader2, AlertCircle } from 'lucide-react';
 import { postChatMessage } from '../../services/apiClient';
 
@@ -6,6 +7,9 @@ import { postChatMessage } from '../../services/apiClient';
  * AI chat panel — POSTs to /api/ai/chat via apiClient (a server-side Claude
  * proxy). This fixes the old project's AIChatPanel, which called the
  * Anthropic API directly from the browser with no key and never worked.
+ *
+ * Free users get a daily message allowance (the reply carries `remaining`; a 429 means it is
+ * used up). Pass holders get `remaining: null` and no limit.
  */
 function ChatPanel({ embedded = false }) {
   const [messages, setMessages] = useState([
@@ -14,6 +18,8 @@ function ChatPanel({ embedded = false }) {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const [limitReached, setLimitReached] = useState(false);
+  const [remaining, setRemaining] = useState(null);
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -32,9 +38,16 @@ function ChatPanel({ embedded = false }) {
 
     try {
       const res = await postChatMessage(trimmed);
+      setRemaining(res?.remaining ?? null);
       setMessages((prev) => [...prev, { role: 'assistant', text: res?.reply || "I couldn't come up with a reply — try asking again." }]);
     } catch (err) {
-      setError('The AI assistant is unavailable right now. Try again in a moment.');
+      if (err.status === 429) {
+        setLimitReached(true);
+        setRemaining(0);
+        setError(err.message);
+      } else {
+        setError('The AI assistant is unavailable right now. Try again in a moment.');
+      }
     } finally {
       setSending(false);
     }
@@ -66,7 +79,24 @@ function ChatPanel({ embedded = false }) {
             <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" /> {error}
           </div>
         )}
+        {limitReached && (
+          <Link
+            to="/pricing"
+            className="block text-center text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg px-3 py-2 transition-colors"
+          >
+            See passes — unlimited chat
+          </Link>
+        )}
       </div>
+
+      {remaining !== null && !limitReached && (
+        <p className="px-4 py-1.5 text-[11px] text-gray-400 border-t border-purple-500/35 bg-slate-900/60">
+          {remaining} free message{remaining === 1 ? '' : 's'} left today.{' '}
+          <Link to="/pricing" className="text-purple-300 hover:text-purple-200 underline">
+            Get unlimited with a pass
+          </Link>
+        </p>
+      )}
 
       <form onSubmit={handleSend} className="flex items-center gap-2 p-3 border-t border-purple-500/35 bg-slate-900/60">
         <Sparkles className="w-4 h-4 text-purple-400 flex-shrink-0" />
@@ -77,11 +107,11 @@ function ChatPanel({ embedded = false }) {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about tonight's aurora conditions..."
           className="flex-1 bg-slate-800/60 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-          disabled={sending}
+          disabled={sending || limitReached}
         />
         <button
           type="submit"
-          disabled={sending || !input.trim()}
+          disabled={sending || limitReached || !input.trim()}
           className="p-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
           aria-label="Send message"
         >

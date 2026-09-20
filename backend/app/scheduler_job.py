@@ -46,8 +46,9 @@ async def run_tick() -> None:
     # kicking off the AI-touching tasks below costs no meaningful tick latency.
     astronomy = await get_astronomy(lat, lon, city, kp_value)
 
-    # The aurora score's Claude adjustment now runs every tick (premium accounts get it
-    # around the clock, not just during the optimal viewing window). `ai_window_active` is
+    # The aurora score's Claude adjustment is attempted every tick (premium accounts get it
+    # around the clock, not just during the optimal viewing window) but the actual API call is
+    # throttled to once per AI_ADJUSTMENT_INTERVAL_SECONDS in ai_enhancer. `ai_window_active` is
     # still computed here — it's what `build_free_snapshot_dict` uses to knock free-tier
     # snapshots back down to the base score outside the window, same as AI being unavailable.
     # The regional map has no AI call at all — every factor there is a deterministic lookup

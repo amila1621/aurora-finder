@@ -41,7 +41,7 @@ class Entitlement(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("accounts.id"), nullable=False)
-    plan: Mapped[str] = mapped_column(String(20), nullable=False)  # "day" | "week" | "month"
+    plan: Mapped[str] = mapped_column(String(20), nullable=False)  # "day" | "3day" | "week" (legacy: "month"), or "comped"/"company" for admin grants
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="stripe")
     starts_at: Mapped[object] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     expires_at: Mapped[object] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
