@@ -15,8 +15,9 @@ backend and frontend with hot-reload; the other targets, including `make stripe-
 Makefile). Backend :8000, frontend :3000, Postgres :5432.
 
 Backend tests run outside Docker from the local venv: `cd backend && source venv/bin/activate && pytest`.
-Read `backend/CLAUDE.md` before running them — a host Postgres can shadow the Docker one. Frontend tests
-run in CI as `npm test -- --watchAll=false`; Jest config lives in `package.json` (CSS is mapped to
+Read `backend/CLAUDE.md` before running them — a host Postgres can shadow the Docker one. A single backend
+test: `pytest tests/test_aurora_scorer.py::test_name` (or `-k <expr>`). Frontend tests
+run in CI as `npm test -- --watchAll=false` (from `frontend/`; one file: `npm test -- --watchAll=false App.test.js`); Jest config lives in `package.json` (CSS is mapped to
 `src/__mocks__/styleMock.js`; `react-leaflet` is whitelisted in `transformIgnorePatterns` because it ships
 ESM). CI also runs `npm run build` and builds both Docker images. There is no separate lint script —
 ESLint runs via CRA's `react-app` config.
