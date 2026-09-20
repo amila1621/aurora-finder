@@ -38,14 +38,6 @@ WEBCAMS: list[dict] = [
         "lon": 24.86,
     },
     {
-        "id": "levi-igloos",
-        "name": "Levi Igloos",
-        "type": "iframe",
-        "url": "https://www.youtube.com/embed/NkmU8SFjuIY",
-        "lat": 67.80,
-        "lon": 24.80,
-    },
-    {
         "id": "kilpisjarvi-north",
         "name": "Kilpisjärvi, north view",
         "type": "iframe",
@@ -60,14 +52,6 @@ WEBCAMS: list[dict] = [
         "url": "https://www.youtube.com/embed/live_stream?channel=UC7sG1cQ5TFIJarNQa2SSfGw",
         "lat": 69.94,
         "lon": 27.21,
-    },
-    {
-        "id": "posio",
-        "name": "Posio",
-        "type": "iframe",
-        "url": "https://www.youtube.com/embed/iOmco6eIa-0",
-        "lat": 66.10,
-        "lon": 28.14,
     },
     # --- All-sky image feeds (fetched and analyzed every tick) ---
     {

@@ -114,13 +114,13 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
 
       {/* Row 3: Webcams + AI Chat */}
       <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-6">
+        <div className="col-span-8">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-4 border border-orange-500/45 h-full">
             <h3 className="text-sm font-bold text-white mb-3">Live Webcams</h3>
             {webcams.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-6">No webcam feeds reporting yet.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 max-h-[34rem] overflow-y-auto pr-1">
+              <div className="grid grid-cols-3 lg:grid-cols-4 gap-2 max-h-[26rem] overflow-y-auto pr-1">
                 {webcams.map((webcam) => (
                   <WebcamCard key={webcam.id} webcam={webcam} />
                 ))}
@@ -129,7 +129,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
           </div>
         </div>
 
-        <div className="col-span-6">
+        <div className="col-span-4">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-purple-500/45 overflow-hidden h-full flex flex-col">
             <div className="px-4 pt-4 pb-3 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-purple-400" />
