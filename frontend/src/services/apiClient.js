@@ -59,6 +59,26 @@ export function getLatestSnapshot() {
   return request('/api/dashboard/latest');
 }
 
+/** GET /api/places — [{ id, name, city, lat, lon }] the viewer can pick from, sorted by name. */
+export function getPlaces() {
+  return request('/api/places');
+}
+
+/**
+ * GET /api/dashboard/at — DashboardSnapshot for a curated place (`{ place: id }`) or a
+ * browser-supplied location (`{ lat, lon }`). Kp/solar wind/webcams are still the global values.
+ */
+export function getSnapshotAt({ place, lat, lon }) {
+  const params = new URLSearchParams();
+  if (place) {
+    params.set('place', place);
+  } else {
+    params.set('lat', lat);
+    params.set('lon', lon);
+  }
+  return request(`/api/dashboard/at?${params}`);
+}
+
 /** GET /api/history/range?from=&to= — persisted snapshots/rollups in range. */
 export function getHistoryRange(from, to) {
   const params = new URLSearchParams();

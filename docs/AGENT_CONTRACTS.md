@@ -27,7 +27,7 @@ Top-level fields:
 | `astronomy` | `Astronomy` | Pure math — owned by `backend` (module: `astronomy`) |
 | `aurora` | `AuroraScore` | Owned by `ai-specialist` (module: `aurora`) |
 | `webcams` | `WebcamObservation[]` | Owned by `ai-specialist` (module: `vision`) |
-| `location` | `Location` | Currently a single fixed default (Rovaniemi); multi-location is future scope |
+| `location` | `Location` | The tick's default (Rovaniemi) over WebSocket/`/latest`; `GET /api/dashboard/at` returns the same shape for a curated place or a browser location |
 
 ### `SpaceWeather`
 - `kp: {value, time_tag}` — current Kp index
@@ -46,7 +46,7 @@ Top-level fields:
 - `sun_elevation_deg`, `twilight_type` (Daylight/Civil/Nautical/Astronomical Night), `is_astronomical_night`
 - `magnetic_midnight_local` — "HH:MM" local
 - `optimal_viewing_window: {start, end}` — intersection of darkness + magnetic-midnight window
-- `dark_sky: {local_bortle, required_bortle, is_visible}`
+- `dark_sky: {local_bortle, required_bortle, is_visible, nearest_place?, nearest_distance_km?, estimated}` (the last three only matter for a browser location: Bortle borrowed from the nearest curated place, or `estimated` if none is within 100 km)
 
 ### `AuroraScore` — one canonical score, not four
 - `score` — the number the UI shows: `base_score + ai_adjustment`, clamped 0-100

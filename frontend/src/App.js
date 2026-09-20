@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, useSearchParams } from 'react-router-dom';
 import { Activity } from 'lucide-react';
 
 import { useAuth } from './context/AuthContext';
 import { useDashboardSocket } from './hooks/useDashboardSocket';
+import { useLocationSelection } from './hooks/useLocationSelection';
+import { useLocationSnapshot } from './hooks/useLocationSnapshot';
+import { usePlaces } from './hooks/usePlaces';
 
 import HomePage from './components/pages/HomePage';
 import AuroraPage from './components/pages/AuroraPage';
@@ -19,7 +22,7 @@ import LoginPage from './components/pages/LoginPage';
 import PricingPage from './components/pages/PricingPage';
 import CreatePasswordPage from './components/pages/CreatePasswordPage';
 
-import LocationBadge from './components/ui/LocationBadge';
+import LocationPicker from './components/ui/LocationPicker';
 import KpBadge from './components/ui/KpBadge';
 import ConnectionStatus from './components/ui/ConnectionStatus';
 import MobileBottomNav from './components/ui/MobileBottomNav';
@@ -69,11 +72,33 @@ function Dashboard() {
   const { token, tier } = useAuth();
   // Single call to the one hook every page/widget consumes — no component
   // fetches anything itself.
-  const { data: snapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(token);
+  const { data: defaultSnapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(token);
+
+  // The tick's location (Rovaniemi) arrives over the socket. Any other location is fetched from
+  // /api/dashboard/at; until that first response lands, keep showing what we have, dimmed.
+  const places = usePlaces();
+  const { selection, locating, error: geoError, selectDefault, selectPlace, selectDevice } = useLocationSelection();
+  const { data: locationSnapshot, loading: locationLoading, error: locationError } = useLocationSnapshot(selection, token);
+  const snapshot = locationSnapshot || defaultSnapshot;
+  const defaultPlaceId = places.find((p) => p.city === defaultSnapshot?.location?.city)?.id;
+
+  // A remembered place the backend no longer knows about — fall back rather than error forever.
+  const unknownPlace = locationError?.status === 404 && selection.kind === 'place';
+  useEffect(() => {
+    if (unknownPlace) selectDefault();
+  }, [unknownPlace, selectDefault]);
 
   if (!snapshot) {
     return <LoadingScreen />;
   }
+
+  const locationMessage =
+    geoError ||
+    (locationError && !locationSnapshot
+      ? `Couldn't load conditions for that location, so you're seeing ${defaultSnapshot?.location?.city || 'the default location'}.`
+      : locationError
+        ? "Couldn't refresh this location just now — showing the last update."
+        : null);
 
   const kp = snapshot.space_weather?.kp?.value;
 
@@ -89,7 +114,17 @@ function Dashboard() {
           </div>
 
           <div className="flex-1 min-w-0 max-w-[220px] sm:max-w-xs">
-            <LocationBadge location={snapshot.location} compact />
+            <LocationPicker
+              places={places}
+              selection={selection}
+              defaultPlaceId={defaultPlaceId}
+              currentCity={snapshot.location?.city}
+              loading={locationLoading}
+              locating={locating}
+              onSelectDefault={selectDefault}
+              onSelectPlace={selectPlace}
+              onSelectDevice={selectDevice}
+            />
           </div>
 
           <ConnectionStatus connected={connected} usingFallback={usingFallback} lastUpdated={lastUpdated} />
@@ -103,7 +138,13 @@ function Dashboard() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto pb-20 md:pb-1">
+      {locationMessage && (
+        <p role="status" className="bg-amber-500/15 border-b border-amber-500/35 text-amber-200 text-xs px-3 py-1.5">
+          {locationMessage}
+        </p>
+      )}
+
+      <main className={`flex-1 overflow-auto pb-20 md:pb-1 transition-opacity ${locationLoading ? 'opacity-50' : ''}`}>
         <div className="hidden md:block">
           <DesktopDashboard snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />
         </div>
