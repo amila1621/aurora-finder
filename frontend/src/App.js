@@ -72,7 +72,7 @@ function Dashboard() {
   const { token, tier } = useAuth();
   // Single call to the one hook every page/widget consumes — no component
   // fetches anything itself.
-  const { data: defaultSnapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(token);
+  const { data: defaultSnapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(token, tier);
 
   // The tick's location (Rovaniemi) arrives over the socket. Any other location is fetched from
   // /api/dashboard/at; until that first response lands, keep showing what we have, dimmed.

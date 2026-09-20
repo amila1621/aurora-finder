@@ -19,9 +19,12 @@ const FALLBACK_POLL_MS = 15000;
  * @param {string|null} token — auth token (or null for anonymous/free). Passing a new
  *   token (e.g. right after login or a purchase) tears down and reopens the connection
  *   so the client starts receiving the unlocked payload without a manual page refresh.
+ * @param {string} tier — the account's current tier. The server trims the payload per connection, so a
+ *   tier change on the same token (a pass bought or granted while the tab is open) also reopens the
+ *   connection; it is otherwise unused here.
  * @returns {{ data: object|null, connected: boolean, usingFallback: boolean, lastUpdated: Date|null }}
  */
-export function useDashboardSocket(token = null) {
+export function useDashboardSocket(token = null, tier = 'free') {
   const [data, setData] = useState(null);
   const [connected, setConnected] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
@@ -148,12 +151,12 @@ export function useDashboardSocket(token = null) {
       stopFallbackPolling();
       socket?.disconnect();
     };
-    // Deliberately re-runs on `token` change (login/logout/purchase) so the connection
+    // Deliberately re-runs on `token` or `tier` change (login/logout/purchase/grant) so the connection
     // reopens with the new tier — otherwise a just-purchased user would stay on the
     // free payload until a manual refresh. `applySnapshot`/`startFallbackPolling`/
     // `stopFallbackPolling`/`scheduleReconnect` are stable via useCallback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, tier]);
 
   return { data, connected, usingFallback, lastUpdated };
 }
