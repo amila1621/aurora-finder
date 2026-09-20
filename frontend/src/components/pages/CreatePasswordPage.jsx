@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, KeyRound, CheckCircle2 } from 'lucide-react';
+import { Loader2, KeyRound, CheckCircle2, Mail } from 'lucide-react';
 import { getSessionStatus } from '../../services/apiClient';
 import { useAuth } from '../../context/AuthContext';
+import PasswordInput from '../ui/PasswordInput';
+import PasswordChecklist from '../ui/PasswordChecklist';
+import { checkPassword, emailFromSignupToken } from '../../utils/password';
 
 const POLL_INTERVAL_MS = 1500;
 const MAX_POLLS = 10;
@@ -34,6 +37,8 @@ function CreatePasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const pollsRef = useRef(0);
+  const accountEmail = emailFromSignupToken(signupToken);
+  const { valid: passwordValid } = checkPassword(password);
 
   useEffect(() => {
     if (fragmentToken) {
@@ -88,6 +93,7 @@ function CreatePasswordPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!passwordValid) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -114,22 +120,55 @@ function CreatePasswordPage() {
           <>
             <KeyRound className="w-8 h-8 text-purple-400 mx-auto" />
             <h1 className="text-lg font-bold text-white">Create your password</h1>
-            <form onSubmit={handleSubmit} className="space-y-3 text-left">
-              <input
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                placeholder="Password (min. 8 characters)"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
-              />
-              {error && <p className="text-xs text-red-400">{error}</p>}
+            <form onSubmit={handleSubmit} className="space-y-4 text-left">
+              {accountEmail && (
+                <div>
+                  <label htmlFor="account-email" className="block text-xs text-gray-400 mb-1">
+                    This password is for
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-300" aria-hidden="true" />
+                    {/* Read-only, but a real username field so password managers save the password against this email. */}
+                    <input
+                      id="account-email"
+                      name="email"
+                      type="email"
+                      value={accountEmail}
+                      readOnly
+                      autoComplete="username"
+                      className="w-full bg-slate-800/40 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-gray-200 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <label htmlFor="new-password" className="block text-xs text-gray-400">
+                  Password
+                </label>
+                <PasswordInput
+                  id="new-password"
+                  name="password"
+                  required
+                  autoFocus
+                  autoComplete="new-password"
+                  placeholder="Choose a password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby="password-rules"
+                />
+                <PasswordChecklist id="password-rules" password={password} />
+              </div>
+
+              {error && (
+                <p role="alert" className="text-xs text-red-400">
+                  {error}
+                </p>
+              )}
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-60 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                disabled={submitting || !passwordValid}
+                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Set password &amp; continue
