@@ -7,10 +7,10 @@ function WebcamsPage({ snapshot }) {
   const webcams = mergeWebcams(snapshot?.webcams);
 
   return (
-    <div className="p-3">
-      <div className="flex items-center gap-2 px-1 pt-1 pb-3">
-        <Video className="w-5 h-5 text-cyan-400" />
-        <h2 className="text-lg font-bold text-white">Live Webcams</h2>
+    <div className="space-y-4 p-4 md:p-2">
+      <div className="flex items-center gap-3 mb-2">
+        <Video className="w-7 h-7 text-cyan-400" />
+        <h2 className="text-2xl font-bold">Live Webcams</h2>
       </div>
 
       {webcams.length === 0 ? (

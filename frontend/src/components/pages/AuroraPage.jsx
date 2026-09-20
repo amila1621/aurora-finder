@@ -14,10 +14,10 @@ function AuroraPage({ snapshot, tier }) {
   const status = kpStatus(kp);
 
   return (
-    <div className="space-y-3 p-3">
-      <div className="flex items-center gap-2 px-1">
-        <Sparkles className="w-5 h-5 text-purple-400" />
-        <h2 className="text-lg font-bold text-white">Aurora Forecast</h2>
+    <div className="space-y-4 p-4 md:p-2">
+      <div className="flex items-center gap-3 mb-2">
+        <Sparkles className="w-7 h-7 text-purple-400" />
+        <h2 className="text-2xl font-bold">Aurora Forecast</h2>
       </div>
 
       {kp >= 5 && (

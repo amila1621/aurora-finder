@@ -3,6 +3,7 @@ import { Home, Sparkles, CloudSun, Brain, MoreHorizontal, Satellite, History, Cl
 
 const mainTabs = [
   { id: 'home', label: 'Home', icon: Home },
+  { id: 'map', label: 'Map', icon: Map },
   { id: 'aurora', label: 'Aurora', icon: Sparkles },
   { id: 'weather', label: 'Weather', icon: CloudSun },
   { id: 'ai', label: 'AI', icon: Brain },
@@ -13,7 +14,6 @@ const moreTabs = [
   { id: 'clouds', label: 'Clouds', icon: CloudMoon },
   { id: 'satellite', label: 'Satellite', icon: Satellite },
   { id: 'historical', label: 'History', icon: History, premium: true },
-  { id: 'map', label: 'Map', icon: Map },
 ];
 
 // Tabs that lock behind a pass — still navigable (visible-but-locked, not hidden); the
@@ -84,7 +84,7 @@ export default function MobileBottomNav({ currentPage, onNavigate, tier }) {
                   onNavigate(tab.id);
                   setMoreOpen(false);
                 }}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 relative min-h-[44px] min-w-[44px] ${
+                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-all duration-200 relative min-h-[44px] min-w-[44px] ${
                   active ? 'text-purple-400' : 'text-gray-400 hover:text-gray-300'
                 }`}
                 aria-current={active ? 'page' : undefined}
@@ -99,7 +99,7 @@ export default function MobileBottomNav({ currentPage, onNavigate, tier }) {
 
           <button
             onClick={() => setMoreOpen(!moreOpen)}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] ${
+            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] ${
               isMoreActive || moreOpen ? 'text-purple-400' : 'text-gray-400 hover:text-gray-300'
             }`}
             aria-expanded={moreOpen}

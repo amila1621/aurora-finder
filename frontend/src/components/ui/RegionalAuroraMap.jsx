@@ -51,11 +51,14 @@ const VALID_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
  * Live site-comparison score per discovered Finnish town, plotted on a
  * Leaflet map. Embed inside the desktop dashboard, or render standalone.
  *
+ * `lockDrag` turns off one-finger/mouse panning (zoom buttons, pinch and marker taps still work), for
+ * placing the map inside a page that scrolls — otherwise a touch that lands on the map can't scroll it.
+ *
  * `tier` gates the forecast time-slots + overlay layers (cloud cover, webcams) — the
  * current-moment map itself (`points`, from `useRegionalAurora`) stays free and unconditional
  * regardless of tier; premium only adds on top of it, never replaces the free render path.
  */
-function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 }) {
+function RegionalAuroraMap({ embedded = false, lockDrag = false, tier = 'free', initialOffset = 0 }) {
   const { points, bestSpot, loading, error } = useRegionalAurora();
   const isPremium = tier === 'premium';
   const { snapshots } = useRegionalAuroraForecast(isPremium);
@@ -120,6 +123,7 @@ function RegionalAuroraMap({ embedded = false, tier = 'free', initialOffset = 0 
           center={CENTER}
           zoom={DEFAULT_ZOOM}
           scrollWheelZoom={false}
+          dragging={!lockDrag}
           className="aurora-map"
           style={{ height: '24rem', width: '100%' }}
         >
