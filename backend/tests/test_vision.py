@@ -1,4 +1,5 @@
 import io
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -115,3 +116,29 @@ class TestGetWebcamObservations:
         assert [o.id for o in observations] == ["cam-a", "cam-b"]
         assert observations[0].aurora_probability is not None
         assert observations[1].aurora_probability is None
+
+    async def test_bright_sky_skips_analysis_without_fetching(self, monkeypatch):
+        async def fake_fetch(_url):
+            raise AssertionError("must not fetch while the sun is up")
+
+        monkeypatch.setattr("app.modules.vision.service.fetch_webcam_frame", fake_fetch)
+
+        webcams = [{"id": "day-cam", "url": "https://example.com/a.jpg", "type": "image", "lat": 67.4, "lon": 26.6}]
+        midsummer_noon = datetime(2026, 6, 21, 10, 0, tzinfo=UTC)
+        observations = await get_webcam_observations(webcams, now=midsummer_noon)
+
+        assert len(observations) == 1
+        assert observations[0].id == "day-cam"
+        assert observations[0].aurora_probability is None
+
+    async def test_dark_sky_is_analyzed(self, monkeypatch):
+        async def fake_fetch(_url):
+            return _image_bytes((0, 255, 0))
+
+        monkeypatch.setattr("app.modules.vision.service.fetch_webcam_frame", fake_fetch)
+
+        webcams = [{"id": "night-cam", "url": "https://example.com/a.jpg", "type": "image", "lat": 67.4, "lon": 26.6}]
+        midwinter_midnight = datetime(2026, 12, 21, 22, 0, tzinfo=UTC)
+        observations = await get_webcam_observations(webcams, now=midwinter_midnight)
+
+        assert observations[0].aurora_probability is not None

@@ -1,59 +1,97 @@
-"""Webcam list ported from ArcticDashboard's `src/config/webcams.js`.
+"""Webcams shown on the dashboard, verified against their sources on 2026-09-20.
 
-NOTE on data quality: this is the real, currently-committed config from the
-predecessor project — not something invented for this port. However, in the
-source file the two `"image"`-type entries (the only ones this module can
-actually analyze — see `service.py`) were already annotated
-`// Example scientific direct link`, i.e. they were placeholders in the old
-project too, not confirmed-working URLs. They should be verified/replaced
-with real webcam feeds before this goes to production. The two `"iframe"`
-entries are real YouTube embeds but are skipped by the vision pipeline
-entirely (no raw frame available to analyze, CORS/display-only).
+Two kinds:
 
-`lat`/`lon` (where present) are the real town's coordinates, used only by the regional map's
-webcam-pins layer (frontend/src/config/webcamPins.js mirrors these statically — see that
-file). `lapland` intentionally has no coordinates: it's a generic regional label, not a
-specific town, so there's no single point to pin. `rovaniemi` carries coordinates even though
-it's iframe-only/not vision-analyzed, since it's still a real specific town worth pinning.
+- `"image"` — a direct, periodically refreshed JPEG/PNG from an observatory. These are fetched every tick and
+  analyzed by `analyzer.py`; the frontend also shows the same URL as the card preview.
+- `"iframe"` — a YouTube live embed. Display-only: there is no raw frame to analyze, so the vision pipeline
+  skips them (see `service.py`) and the frontend renders them itself.
+
+`lat`/`lon` are the camera's own position. For image cameras they gate analysis to when it is actually dark
+there (see `service.py`); for every entry they place the pin on the regional map. The frontend mirrors this list
+in `frontend/src/config/webcams.js` (display names, credit lines) — keep the ids in sync.
+
+Provenance: the image URLs come from SpaceWeatherLive's webcam directory, the observatories' own pages
+(SGO Sodankylä, IRF Kiruna, UiT Skibotn) and answered 200 with fresh timestamps when checked. Embed ids were
+confirmed via YouTube oEmbed / the channel's live page; the Utsjoki and Rovaniemi channels are what
+aurorawebcams.com embeds for those towns, and their coordinates are that directory's. YouTube streams can end at
+any time — if one goes dark, replace or drop the entry rather than leaving it. Image feeds are third-party
+data, so check each operator's usage terms before raising the polling rate.
 """
 
 WEBCAMS: list[dict] = [
+    # --- Display-only live streams (YouTube) ---
     {
-        "id": "lapland",
-        "name": "Lapland, Finland",
+        "id": "rovaniemi-apukka",
+        "name": "Rovaniemi (Apukka Resort)",
         "type": "iframe",
-        "url": (
-            "https://www.youtube.com/embed/rKfecmmzzw0"
-            "?autoplay=1&mute=1&loop=1&playlist=rKfecmmzzw0&controls=0&modestbranding=1&rel=0"
-        ),
+        "url": "https://www.youtube.com/embed/live_stream?channel=UC41lTeDc5XoWjVVfyZW7shA",
+        "lat": 66.58,
+        "lon": 26.01,
     },
     {
-        "id": "rovaniemi",
-        "name": "Rovaniemi, Finland",
+        "id": "levi-north",
+        "name": "Levi, north view",
         "type": "iframe",
-        "url": (
-            "https://www.youtube.com/embed/ccTVAhJU5lg"
-            "?autoplay=1&mute=1&loop=1&playlist=ccTVAhJU5lg&controls=0&modestbranding=1&rel=0"
-        ),
-        "lat": 66.5,
-        "lon": 25.7,
+        "url": "https://www.youtube.com/embed/rKfecmmzzw0",
+        "lat": 67.82,
+        "lon": 24.86,
     },
     {
-        "id": "muonio-allsky",
-        "name": "Muonio (All-Sky)",
-        "type": "image",
-        # TODO: verify/replace — placeholder inherited from ArcticDashboard's config.
-        "url": "https://images.aurorawebcams.com/cameras/finland/muonio/latest.jpg",
-        "lat": 67.96,
-        "lon": 23.68,
+        "id": "levi-igloos",
+        "name": "Levi Igloos",
+        "type": "iframe",
+        "url": "https://www.youtube.com/embed/NkmU8SFjuIY",
+        "lat": 67.80,
+        "lon": 24.80,
     },
     {
-        "id": "abisko-allsky",
-        "name": "Abisko (All-Sky)",
+        "id": "kilpisjarvi-north",
+        "name": "Kilpisjärvi, north view",
+        "type": "iframe",
+        "url": "https://www.youtube.com/embed/ccTVAhJU5lg",
+        "lat": 69.05,
+        "lon": 20.80,
+    },
+    {
+        "id": "utsjoki",
+        "name": "Utsjoki",
+        "type": "iframe",
+        "url": "https://www.youtube.com/embed/live_stream?channel=UC7sG1cQ5TFIJarNQa2SSfGw",
+        "lat": 69.94,
+        "lon": 27.21,
+    },
+    {
+        "id": "posio",
+        "name": "Posio",
+        "type": "iframe",
+        "url": "https://www.youtube.com/embed/iOmco6eIa-0",
+        "lat": 66.10,
+        "lon": 28.14,
+    },
+    # --- All-sky image feeds (fetched and analyzed every tick) ---
+    {
+        "id": "sodankyla-allsky",
+        "name": "Sodankylä (All-Sky)",
         "type": "image",
-        # TODO: verify/replace — placeholder inherited from ArcticDashboard's config.
-        "url": "https://images.aurorawebcams.com/cameras/sweden/abisko/latest.jpg",
-        "lat": 68.35,
-        "lon": 18.79,
+        "url": "https://www.sgo.fi/Data/RealTime/Kuvat/UCL.jpg",
+        "lat": 67.37,
+        "lon": 26.63,
+    },
+    {
+        "id": "kiruna-allsky",
+        "name": "Kiruna (All-Sky)",
+        "type": "image",
+        "url": "https://www.irf.se/alis/allsky/krn/latest_medium.jpeg",
+        "lat": 67.84,
+        "lon": 20.41,
+    },
+    {
+        "id": "skibotn-allsky",
+        "name": "Skibotn (All-Sky)",
+        "type": "image",
+        "url": "https://fox.phys.uit.no/ASC/Latest_ASC01.png",
+        "lat": 69.35,
+        "lon": 20.36,
     },
 ]
