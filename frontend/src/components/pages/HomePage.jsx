@@ -1,6 +1,7 @@
 import React from 'react';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 import KpGaugeWidget from '../ui/KpGaugeWidget';
+import BzWidget from '../ui/BzWidget';
 import DarkSkyWidget from '../ui/DarkSkyWidget';
 import RegionalAuroraMap from '../ui/RegionalAuroraMap';
 
@@ -14,10 +15,12 @@ function HomePage({ snapshot, tier, mapInitialOffset = 0 }) {
   const aurora = snapshot?.aurora;
   const darkSky = snapshot?.astronomy?.dark_sky;
   const location = snapshot?.location;
+  const bz = snapshot?.space_weather?.solar_wind?.bz;
 
   return (
     <div className="grid grid-cols-1 gap-3 p-3">
       <KpGaugeWidget kp={kp?.value} timeTag={kp?.time_tag} />
+      <BzWidget bz={bz} />
       <DarkSkyWidget darkSky={darkSky} city={location?.city} />
       <AuroraScoreWidget aurora={aurora} tier={tier} />
       <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden">

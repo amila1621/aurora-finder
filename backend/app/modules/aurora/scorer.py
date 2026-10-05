@@ -45,9 +45,11 @@ def score_base(
     """
     kp_component = tiered(kp, {7: 50, 5: 42, 4: 34, 3: 24, 2: 14, 1: 8}, default=3)  # max 50
     wind_component = (
-        tiered(solar_wind_speed, {600: 12, 500: 9, 450: 6, 400: 3}, default=0)  # max 12
-        + tiered(-(solar_wind_bz or 0), {10: 12, 5: 9, 0: 5}, default=0)  # southward Bz, max 12
-        + tiered(solar_wind_density, {15: 6, 10: 4, 5: 2}, default=0)  # max 6
+        tiered(solar_wind_speed, {600: 8, 500: 6, 450: 4, 400: 2}, default=0)  # max 8
+        # Southward Bz is the real short-term driver of dayside reconnection — weighted above
+        # speed/density since it swings faster than Kp (a lagging 3h index) can track.
+        + tiered(-(solar_wind_bz or 0), {10: 18, 5: 13, 0: 7}, default=0)  # southward Bz, max 18
+        + tiered(solar_wind_density, {15: 4, 10: 3, 5: 1}, default=0)  # max 4
     )  # max 30
     cloud_component = max(0, (100 - cloud_cover_pct) * 0.2)  # max 20
     return round(min(100, kp_component + wind_component + cloud_component))

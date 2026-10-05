@@ -2,6 +2,7 @@ import React from 'react';
 import { Activity, Sparkles, MessageSquare } from 'lucide-react';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 import KpGaugeWidget from '../ui/KpGaugeWidget';
+import BzWidget from '../ui/BzWidget';
 import DarkSkyWidget from '../ui/DarkSkyWidget';
 import KpForecastChart from '../ui/KpForecastChart';
 import SolarWindWidget from '../ui/SolarWindWidget';
@@ -42,6 +43,9 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
         <div className="col-span-4">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-3 border border-purple-500/45 h-full space-y-2">
             <KpGaugeWidget kp={kp} timeTag={spaceWeather?.kp?.time_tag} embedded compact />
+            <div className="border-t border-slate-700/50 pt-2">
+              <BzWidget bz={spaceWeather?.solar_wind?.bz} embedded />
+            </div>
             <div className="border-t border-slate-700/50 pt-2">
               <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />
             </div>
