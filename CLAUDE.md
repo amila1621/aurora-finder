@@ -60,11 +60,13 @@ hand, not by CD; the repo copy is the source of truth. It proxies to the web con
   The login form is rate-limited in host nginx (`auth_limit` zone) and admin pages send `X-Frame-Options: DENY`.
   Don't rely on `ADMIN_ALLOWED_IPS`: prod runs uvicorn with `--proxy-headers --forwarded-allow-ips='*'`, so the
   client IP comes from a client-suppliable `X-Forwarded-For` and can be spoofed — restrict by IP in nginx instead.
-- Stripe is in **test mode** (`rk_test_` key) in a sandbox **shared with the magicmirror project**. Aurora has its
-  own webhook endpoint (`/api/billing/webhook`, events `checkout.session.completed` and
-  `checkout.session.async_payment_succeeded`) with its own signing secret; magicmirror's endpoint also receives
-  Aurora's `payment_intent.*` events. The webhook secret from `stripe listen` is local-only and won't validate in
-  prod. Going live needs a live key, live price IDs and a new live endpoint/secret.
+- Stripe is **live** as of 2026-10-05 — a restricted key (`rk_live_`, scoped to `Checkout Sessions: Write`
+  only) on an account **shared with the magicmirror/Fashion Insight project** (same account, separate live
+  Products; Aurora's three one-time prices — day/3-day/week — live under the `AuroraInt Pass` product). Aurora
+  has its own live webhook endpoint (`aurora-finder-billing-webhook`, `/api/billing/webhook`, events
+  `checkout.session.completed` and `checkout.session.async_payment_succeeded`) with its own signing secret.
+  Local dev still runs on test-mode keys; the webhook secret from `stripe listen` is local-only and won't
+  validate in prod.
 
 ## Architecture
 
