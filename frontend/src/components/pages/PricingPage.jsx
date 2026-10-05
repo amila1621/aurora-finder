@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Check, Loader2 } from 'lucide-react';
 import { postCheckout } from '../../services/apiClient';
+import Footer from '../ui/Footer';
 
 // Display-only amounts in EUR cents — must match the Stripe prices behind STRIPE_PRICE_ID_*.
 // Checkout charges whatever Stripe has; changing a number here does not change what is billed.
@@ -136,6 +137,7 @@ function PricingPage() {
           </Link>
         </p>
       </div>
+      <Footer />
     </div>
   );
 }

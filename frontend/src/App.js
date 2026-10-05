@@ -21,6 +21,9 @@ import DesktopDashboard from './components/pages/DesktopDashboard';
 import LoginPage from './components/pages/LoginPage';
 import PricingPage from './components/pages/PricingPage';
 import CreatePasswordPage from './components/pages/CreatePasswordPage';
+import PrivacyPage from './components/pages/PrivacyPage';
+import TermsPage from './components/pages/TermsPage';
+import ContactPage from './components/pages/ContactPage';
 
 import LocationPicker from './components/ui/LocationPicker';
 import ConnectionStatus from './components/ui/ConnectionStatus';
@@ -28,6 +31,7 @@ import MobileBottomNav from './components/ui/MobileBottomNav';
 import LoadingScreen from './components/ui/LoadingScreen';
 import TierBadge from './components/ui/TierBadge';
 import AuthButton from './components/ui/AuthButton';
+import Footer from './components/ui/Footer';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
@@ -158,6 +162,7 @@ function Dashboard() {
         <div className="md:hidden">
           {renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation)}
         </div>
+        <Footer />
       </main>
 
       <MobileBottomNav currentPage={currentPage} onNavigate={setCurrentPage} tier={tier} />
@@ -172,6 +177,9 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/pricing" element={<PricingPage />} />
       <Route path="/create-password" element={<CreatePasswordPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/contact" element={<ContactPage />} />
       <Route path="*" element={<Dashboard />} />
     </Routes>
   );

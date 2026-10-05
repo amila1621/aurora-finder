@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Activity, LogIn, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import Footer from '../ui/Footer';
 
 function LoginPage() {
   const { login } = useAuth();
@@ -90,6 +91,7 @@ function LoginPage() {
           </Link>
         </p>
       </div>
+      <Footer />
     </div>
   );
 }
