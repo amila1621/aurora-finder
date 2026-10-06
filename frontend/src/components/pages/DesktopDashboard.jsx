@@ -3,6 +3,7 @@ import { Activity, Sparkles, MessageSquare } from 'lucide-react';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 import KpGaugeWidget from '../ui/KpGaugeWidget';
 import BzWidget from '../ui/BzWidget';
+import BzTrendChart from '../ui/BzTrendChart';
 import DarkSkyWidget from '../ui/DarkSkyWidget';
 import KpForecastChart from '../ui/KpForecastChart';
 import SolarWindWidget from '../ui/SolarWindWidget';
@@ -38,7 +39,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
   return (
     <div className="max-w-[1800px] mx-auto p-3 space-y-3">
 
-      {/* Row 1: Kp + Dark Sky (merged) / Aurora score / Aurora map */}
+      {/* Row 1: Kp + Bz + Bz trend (merged) / Aurora score / Aurora map + Dark Sky (merged) */}
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-4">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-3 border border-purple-500/45 h-full space-y-2">
@@ -47,7 +48,9 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
               <BzWidget bz={spaceWeather?.solar_wind?.bz} embedded />
             </div>
             <div className="border-t border-slate-700/50 pt-2">
-              <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />
+              <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 24 hours.">
+                <BzTrendChart locked={locked} />
+              </Gated>
             </div>
           </div>
         </div>
@@ -55,9 +58,11 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
           <AuroraScoreWidget aurora={aurora} tier={tier} />
         </div>
         <div className="col-span-5">
-          <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden h-full">
-            
+          <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden h-full flex flex-col">
             <RegionalAuroraMap embedded tier={tier} initialOffset={mapInitialOffset} />
+            <div className="border-t border-slate-700/50 px-4 pt-3 pb-4">
+              <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />
+            </div>
           </div>
         </div>
       </div>
