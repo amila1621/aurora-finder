@@ -30,12 +30,13 @@ test('the home map is a non-panning preview and keeps a shared-link offset', () 
   expect(screen.getByText('map lockDrag=true offset=6')).toBeInTheDocument();
 });
 
-test('gates the Bz trend chart behind premium like the desktop layout', () => {
+test('gates the Bz/Kp trend card behind premium like the desktop layout', () => {
   renderHomePage({ snapshot: {}, tier: 'free' });
-  expect(screen.getByText('Bz trend feature')).toBeInTheDocument();
+  expect(screen.getByText('Bz & Kp trend feature')).toBeInTheDocument();
 });
 
-test('shows the Bz trend chart unlocked for premium', () => {
+test('shows both the Bz and Kp trend charts unlocked for premium', () => {
   renderHomePage({ snapshot: {}, tier: 'premium' });
   expect(screen.getByText('Bz Trend')).toBeInTheDocument();
+  expect(screen.getByText('Kp Trend')).toBeInTheDocument();
 });

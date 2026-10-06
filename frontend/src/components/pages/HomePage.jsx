@@ -2,15 +2,17 @@ import React from 'react';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 import KpGaugeWidget from '../ui/KpGaugeWidget';
 import BzWidget from '../ui/BzWidget';
-import BzTrendChart from '../ui/BzTrendChart';
+import TrendChartsCard from '../ui/TrendChartsCard';
 import DarkSkyWidget from '../ui/DarkSkyWidget';
 import RegionalAuroraMap from '../ui/RegionalAuroraMap';
 import Gated from '../ui/Gated';
 
 /**
- * Mobile home tab, top to bottom: Kp, dark sky, aurora score, then the regional map. The map here
- * is a preview (`lockDrag`): a one-finger drag pans a Leaflet map, which would trap page scrolling
- * once the map fills the screen, so panning lives on the Map tab.
+ * Mobile home tab, top to bottom: Kp, Bz, Bz/Kp trend, dark sky, aurora score, then the
+ * regional map — each its own full-width card (desktop spreads the same pieces across a
+ * merged Kp/Bz/Dark-Sky card plus a separate trend card in Row 2). The map here is a preview
+ * (`lockDrag`): a one-finger drag pans a Leaflet map, which would trap page scrolling once
+ * the map fills the screen, so panning lives on the Map tab.
  */
 function HomePage({ snapshot, tier, mapInitialOffset = 0 }) {
   const locked = tier !== 'premium';
@@ -25,8 +27,8 @@ function HomePage({ snapshot, tier, mapInitialOffset = 0 }) {
     <div className="grid grid-cols-1 gap-3 p-3">
       <KpGaugeWidget kp={kp?.value} timeTag={kp?.time_tag} />
       <BzWidget bz={bz} windSpeedKms={windSpeedKms} />
-      <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 12 hours.">
-        <BzTrendChart locked={locked} />
+      <Gated locked={locked} label="Bz & Kp trend" description="See how Bz and Kp have moved over the last 12 hours.">
+        <TrendChartsCard locked={locked} />
       </Gated>
       <DarkSkyWidget darkSky={darkSky} city={location?.city} />
       <AuroraScoreWidget aurora={aurora} tier={tier} />

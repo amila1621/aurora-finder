@@ -3,7 +3,7 @@ import { Activity, Sparkles, MessageSquare } from 'lucide-react';
 import AuroraScoreWidget from '../ui/AuroraScoreWidget';
 import KpGaugeWidget from '../ui/KpGaugeWidget';
 import BzWidget from '../ui/BzWidget';
-import BzTrendChart from '../ui/BzTrendChart';
+import TrendChartsCard from '../ui/TrendChartsCard';
 import DarkSkyWidget from '../ui/DarkSkyWidget';
 import KpForecastChart from '../ui/KpForecastChart';
 import SolarWindWidget from '../ui/SolarWindWidget';
@@ -39,7 +39,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
   return (
     <div className="max-w-[1800px] mx-auto p-3 space-y-3">
 
-      {/* Row 1: Kp + Bz + Bz trend (merged) / Aurora score / Aurora map + Dark Sky (merged) */}
+      {/* Row 1: Kp + Bz + Dark Sky (merged) / Aurora score / Aurora map */}
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-4">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-3 border border-purple-500/45 h-full space-y-2">
@@ -48,9 +48,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
               <BzWidget bz={spaceWeather?.solar_wind?.bz} windSpeedKms={spaceWeather?.solar_wind?.speed} embedded />
             </div>
             <div className="border-t border-slate-700/50 pt-2">
-              <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 12 hours.">
-                <BzTrendChart locked={locked} embedded />
-              </Gated>
+              <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />
             </div>
           </div>
         </div>
@@ -59,10 +57,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
         </div>
         <div className="col-span-5">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl border border-emerald-500/45 overflow-hidden h-full flex flex-col">
-            <RegionalAuroraMap embedded tier={tier} initialOffset={mapInitialOffset} />
-            <div className="border-t border-slate-700/50 px-4 pt-3 pb-4">
-              <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />
-            </div>
+            <RegionalAuroraMap embedded fillHeight tier={tier} initialOffset={mapInitialOffset} />
           </div>
         </div>
       </div>
@@ -75,9 +70,9 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
         </div>
       )}
 
-      {/* Row 2: Kp forecast + Solar wind/X-ray + Current weather */}
+      {/* Row 2: Kp forecast + Bz/Kp trend + Solar wind/X-ray + Current weather */}
       <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-4">
+        <div className="col-span-3">
           <Gated locked={locked}>
             <KpForecastChart
               forecast={spaceWeather?.kp_forecast}
@@ -86,14 +81,19 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
             />
           </Gated>
         </div>
-        <div className="col-span-4">
+        <div className="col-span-3">
+          <Gated locked={locked} label="Bz & Kp trend" description="See how Bz and Kp have moved over the last 12 hours.">
+            <TrendChartsCard locked={locked} />
+          </Gated>
+        </div>
+        <div className="col-span-3">
           <SolarWindWidget
             solarWind={spaceWeather?.solar_wind}
             xray={spaceWeather?.xray}
             flares={spaceWeather?.flares}
           />
         </div>
-        <div className="col-span-4">
+        <div className="col-span-3">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-4 border border-blue-500/45 h-full">
             <div className="flex items-center gap-2 mb-3">
               <Cloud className="w-5 h-5 text-blue-400" />

@@ -57,8 +57,14 @@ const VALID_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
  * `tier` gates the forecast time-slots + overlay layers (cloud cover, webcams) — the
  * current-moment map itself (`points`, from `useRegionalAurora`) stays free and unconditional
  * regardless of tier; premium only adds on top of it, never replaces the free render path.
+ *
+ * `fillHeight`: stretches the map to fill its parent's height instead of a fixed 24rem —
+ * only safe when the parent chain actually resolves to a definite height (e.g.
+ * DesktopDashboard's `h-full` card, where the row can be taller than the map's natural
+ * content). Other callers (mobile HomePage, AuroraMapPage) have no such height context, so
+ * this defaults off to keep their fixed-height behavior unchanged.
  */
-function RegionalAuroraMap({ embedded = false, lockDrag = false, tier = 'free', initialOffset = 0 }) {
+function RegionalAuroraMap({ embedded = false, lockDrag = false, tier = 'free', initialOffset = 0, fillHeight = false }) {
   const { points, bestSpot, loading, error } = useRegionalAurora();
   const isPremium = tier === 'premium';
   const { snapshots } = useRegionalAuroraForecast(isPremium);
@@ -90,8 +96,10 @@ function RegionalAuroraMap({ embedded = false, lockDrag = false, tier = 'free', 
     ? `Aurora Finder: ${bestSpot.city} scoring ${bestSpot.score}/100 for aurora right now`
     : 'Aurora Finder — live aurora map for Lapland';
 
+  const mapSectionClass = fillHeight ? 'flex-1 min-h-0' : 'h-96';
+
   const content = (
-    <div className="relative">
+    <div className={fillHeight ? 'relative h-full flex flex-col' : 'relative'}>
       <div className="flex items-center justify-between gap-2 px-4 pt-1 pb-1">
         {bestSpot ? (
           <p className="flex items-center gap-1.5 text-xs text-gray-300">
@@ -105,14 +113,14 @@ function RegionalAuroraMap({ embedded = false, lockDrag = false, tier = 'free', 
       </div>
 
       {loading && points.length === 0 && (
-        <div className="h-96 flex flex-col items-center justify-center gap-3 text-gray-300">
+        <div className={`${mapSectionClass} flex flex-col items-center justify-center gap-3 text-gray-300`}>
           <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
           <span className="text-sm">Loading regional aurora map...</span>
         </div>
       )}
 
       {!loading && error && points.length === 0 && (
-        <div className="h-96 flex flex-col items-center justify-center gap-3 text-gray-300">
+        <div className={`${mapSectionClass} flex flex-col items-center justify-center gap-3 text-gray-300`}>
           <AlertCircle className="w-8 h-8 text-red-400" />
           <span className="text-sm">{error}</span>
         </div>
@@ -124,8 +132,8 @@ function RegionalAuroraMap({ embedded = false, lockDrag = false, tier = 'free', 
           zoom={DEFAULT_ZOOM}
           scrollWheelZoom={false}
           dragging={!lockDrag}
-          className="aurora-map"
-          style={{ height: '24rem', width: '100%' }}
+          className={`aurora-map ${mapSectionClass}`}
+          style={fillHeight ? { width: '100%' } : { height: '24rem', width: '100%' }}
         >
           {isPremium ? (
             <LayersControl position="topright">
