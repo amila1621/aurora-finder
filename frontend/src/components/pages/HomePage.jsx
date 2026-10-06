@@ -19,11 +19,12 @@ function HomePage({ snapshot, tier, mapInitialOffset = 0 }) {
   const darkSky = snapshot?.astronomy?.dark_sky;
   const location = snapshot?.location;
   const bz = snapshot?.space_weather?.solar_wind?.bz;
+  const windSpeedKms = snapshot?.space_weather?.solar_wind?.speed;
 
   return (
     <div className="grid grid-cols-1 gap-3 p-3">
       <KpGaugeWidget kp={kp?.value} timeTag={kp?.time_tag} />
-      <BzWidget bz={bz} />
+      <BzWidget bz={bz} windSpeedKms={windSpeedKms} />
       <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 12 hours.">
         <BzTrendChart locked={locked} />
       </Gated>

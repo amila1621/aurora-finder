@@ -27,13 +27,28 @@ function bzBandIndex(bz) {
 
 const BZ_TEXT_COLORS = ['text-red-400', 'text-orange-400', 'text-yellow-400', 'text-green-300', 'text-green-400'];
 
+// ACE/DSCOVR sit at the Sun-Earth L1 point, ~1.5M km upstream — this is a reading of solar
+// wind that hasn't reached us yet, not a forecast. Deriving the actual transit time from
+// today's speed (instead of quoting a fixed "30-60 min") is accurate and asked-for; genuinely
+// forecasting Bz further out isn't — see BzTrendChart's docstring for why.
+const L1_DISTANCE_KM = 1_500_000;
+
+function formatEta(minutes) {
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${rounded} min`;
+  const hours = Math.floor(rounded / 60);
+  const mins = rounded % 60;
+  return mins === 0 ? `${hours}h` : `${hours}h ${mins}min`;
+}
+
 /**
  * Renders `snapshot.space_weather.solar_wind.bz` as a plain-language gauge, same visual
  * language as DarkSkyWidget's Bortle bar — Bz is the one space-weather number most visitors
  * have never heard of and have no intuition for, so the bar + verdict does the explaining.
  */
-function BzWidget({ bz, embedded = false }) {
+function BzWidget({ bz, windSpeedKms, embedded = false }) {
   const hasValue = bz !== null && bz !== undefined;
+  const etaMinutes = windSpeedKms > 0 ? (L1_DISTANCE_KM / windSpeedKms) / 60 : null;
 
   if (!hasValue) {
     return embedded ? null : (
@@ -61,7 +76,12 @@ function BzWidget({ bz, embedded = false }) {
       </div>
 
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <p className="text-xs text-gray-400">{bz <= 0 ? 'Pointing south' : 'Pointing north'}</p>
+        <div>
+          <p className="text-xs text-gray-400">{bz <= 0 ? 'Pointing south' : 'Pointing north'}</p>
+          {etaMinutes != null && (
+            <p className="text-[10px] text-gray-500 mt-0.5">Reaching Earth in ~{formatEta(etaMinutes)}</p>
+          )}
+        </div>
         <div className="flex-shrink-0 text-right">
           <span
             className={`text-3xl font-bold leading-none ${BZ_TEXT_COLORS[index]}`}

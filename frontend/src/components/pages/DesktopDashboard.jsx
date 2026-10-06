@@ -45,7 +45,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-3 border border-purple-500/45 h-full space-y-2">
             <KpGaugeWidget kp={kp} timeTag={spaceWeather?.kp?.time_tag} embedded compact />
             <div className="border-t border-slate-700/50 pt-2">
-              <BzWidget bz={spaceWeather?.solar_wind?.bz} embedded />
+              <BzWidget bz={spaceWeather?.solar_wind?.bz} windSpeedKms={spaceWeather?.solar_wind?.speed} embedded />
             </div>
             <div className="border-t border-slate-700/50 pt-2">
               <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 12 hours.">
