@@ -28,8 +28,11 @@ function CustomTooltip({ active, payload, label }) {
  * endpoint HistoricalPage uses). There's no Bz *forecast* here on purpose — unlike Kp, the
  * interplanetary field's orientation isn't predictable beyond the ~30-60 min it takes the
  * solar wind to travel from the L1 satellites to Earth, so this only ever looks backward.
+ *
+ * `embedded` (desktop): skips its own card chrome — it sits inside DesktopDashboard's merged
+ * Kp/Bz card instead. Mobile (HomePage) renders it as its own card, same as BzWidget.
  */
-function BzTrendChart({ locked }) {
+function BzTrendChart({ locked, embedded = false }) {
   const { from, to } = useMemo(() => {
     const now = new Date();
     return { from: new Date(now.getTime() - DAY_MS).toISOString(), to: now.toISOString() };
@@ -38,7 +41,7 @@ function BzTrendChart({ locked }) {
   const rows = useMemo(() => data.map(normalizeRow).filter((r) => r.time && r.bz != null), [data]);
 
   return (
-    <div>
+    <div className={embedded ? '' : 'bg-slate-900/75 backdrop-blur-md rounded-xl p-4 md:p-6 border border-indigo-500/45 h-full'}>
       <div className="flex items-center gap-2 mb-2">
         <TrendingUp className="w-4 h-4 text-indigo-300" />
         <h3 className="text-sm font-bold text-white">Bz Trend</h3>

@@ -49,7 +49,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
             </div>
             <div className="border-t border-slate-700/50 pt-2">
               <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 24 hours.">
-                <BzTrendChart locked={locked} />
+                <BzTrendChart locked={locked} embedded />
               </Gated>
             </div>
           </div>

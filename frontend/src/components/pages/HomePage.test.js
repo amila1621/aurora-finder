@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import HomePage from './HomePage';
 
 // Leaflet doesn't run in jsdom, and the widgets are covered elsewhere — this is about layout order.
@@ -9,13 +10,32 @@ jest.mock('../ui/RegionalAuroraMap', () => ({ lockDrag, initialOffset }) => (
   <div data-testid="card">map lockDrag={String(lockDrag)} offset={initialOffset}</div>
 ));
 
+// Gated renders a react-router Link for its locked CTA (tier="free" below).
+function renderHomePage(props) {
+  return render(
+    <MemoryRouter>
+      <HomePage {...props} />
+    </MemoryRouter>
+  );
+}
+
 test('stacks Kp, dark sky, aurora score, then the map', () => {
-  render(<HomePage snapshot={{}} tier="free" />);
+  renderHomePage({ snapshot: {}, tier: 'free' });
   const order = screen.getAllByTestId('card').map((el) => el.textContent.split(' ')[0]);
   expect(order).toEqual(['kp', 'dark-sky', 'score', 'map']);
 });
 
 test('the home map is a non-panning preview and keeps a shared-link offset', () => {
-  render(<HomePage snapshot={{}} tier="free" mapInitialOffset={6} />);
+  renderHomePage({ snapshot: {}, tier: 'free', mapInitialOffset: 6 });
   expect(screen.getByText('map lockDrag=true offset=6')).toBeInTheDocument();
+});
+
+test('gates the Bz trend chart behind premium like the desktop layout', () => {
+  renderHomePage({ snapshot: {}, tier: 'free' });
+  expect(screen.getByText('Bz trend feature')).toBeInTheDocument();
+});
+
+test('shows the Bz trend chart unlocked for premium', () => {
+  renderHomePage({ snapshot: {}, tier: 'premium' });
+  expect(screen.getByText('Bz Trend')).toBeInTheDocument();
 });
