@@ -2,27 +2,30 @@ import React from 'react';
 import { Magnet, Navigation } from 'lucide-react';
 import { fmt } from './format';
 
+// Left to right = worst to best, so the filled portion grows as conditions improve — a bar
+// filling further right/left reads as "increasing" to most people, and here that increase
+// should mean "better odds," not literally "more northward."
 const BZ_BANDS = [
-  { label: 'Excellent', color: '#4ADE80' },
-  { label: 'Good', color: '#86EFAC' },
-  { label: 'Fair', color: '#FDE047' },
-  { label: 'Weak', color: '#FB923C' },
   { label: 'Unfavorable', color: '#EF4444' },
+  { label: 'Weak', color: '#FB923C' },
+  { label: 'Fair', color: '#FDE047' },
+  { label: 'Good', color: '#86EFAC' },
+  { label: 'Excellent', color: '#4ADE80' },
 ];
 
 // Mirrors the southward-Bz tiers in backend/app/modules/aurora/scorer.py (score_base): <= -10
 // is the scorer's top tier, <= -5 and <= 0 step down from there. Anything northward (> 0) scores
 // zero either way; split into two shades here only so the bar doesn't jump straight to the
-// reddest red the instant Bz crosses zero.
+// reddest red the instant Bz crosses zero. Indices run worst (0) to best (4) to match BZ_BANDS.
 function bzBandIndex(bz) {
-  if (bz <= -10) return 0;
-  if (bz <= -5) return 1;
+  if (bz <= -10) return 4;
+  if (bz <= -5) return 3;
   if (bz <= 0) return 2;
-  if (bz <= 5) return 3;
-  return 4;
+  if (bz <= 5) return 1;
+  return 0;
 }
 
-const BZ_TEXT_COLORS = ['text-green-400', 'text-green-300', 'text-yellow-400', 'text-orange-400', 'text-red-400'];
+const BZ_TEXT_COLORS = ['text-red-400', 'text-orange-400', 'text-yellow-400', 'text-green-300', 'text-green-400'];
 
 /**
  * Renders `snapshot.space_weather.solar_wind.bz` as a plain-language gauge, same visual
@@ -43,7 +46,7 @@ function BzWidget({ bz, embedded = false }) {
 
   const index = bzBandIndex(bz);
   const band = BZ_BANDS[index];
-  const favorable = index <= 1;
+  const favorable = index >= 3;
   const marginal = index === 2;
 
   return (
@@ -88,8 +91,8 @@ function BzWidget({ bz, embedded = false }) {
         })}
       </div>
       <div className="flex justify-between text-[10px] text-gray-500 mb-3">
-        <span>Southward &mdash; best</span>
         <span>Northward &mdash; worst</span>
+        <span>Southward &mdash; best</span>
       </div>
 
       <p className="text-[11px] text-gray-500 mb-3">
