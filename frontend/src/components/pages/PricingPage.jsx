@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Check, Loader2 } from 'lucide-react';
 import { postCheckout } from '../../services/apiClient';
+import { trackBeginCheckout } from '../../utils/analytics';
 import Footer from '../ui/Footer';
 
 // Display-only amounts in EUR cents — must match the Stripe prices behind STRIPE_PRICE_ID_*.
@@ -47,6 +48,8 @@ function PricingPage() {
   const handleChoose = async (plan) => {
     setError(null);
     setLoadingPlan(plan);
+    const { title, priceCents } = PLANS.find((p) => p.plan === plan);
+    trackBeginCheckout({ plan, title, priceCents });
     try {
       const { checkout_url } = await postCheckout(plan);
       window.location.href = checkout_url;
