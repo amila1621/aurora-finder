@@ -71,11 +71,18 @@ function PrivacyPage() {
 
           <Section title="Cookies and local storage">
             <p>
-              We don't use advertising or analytics cookies, and we don't track you across other sites.
-              Your browser's local storage keeps you logged in and remembers your last-picked location (a
-              device location from "use my location" is never remembered). During checkout, Stripe's page
-              causes a short-lived, strictly technical cookie to be set so the password-setup link after
-              payment goes to the same browser that paid — it carries no personal data and expires quickly.
+              We use Google Tag Manager for site analytics. On your first visit you'll see a cookie banner:
+              choosing "Reject" tells Google not to store analytics cookies in your browser; choosing "Accept"
+              allows them. We don't use this for advertising, and we don't sell or share it with anyone besides
+              Google acting as our analytics processor. You can clear your browser's storage for this site to
+              be asked again.
+            </p>
+            <p>
+              Separately (and regardless of that choice), your browser's local storage keeps you logged in and
+              remembers your last-picked location (a device location from "use my location" is never
+              remembered). During checkout, Stripe's page causes a short-lived, strictly technical cookie to be
+              set so the password-setup link after payment goes to the same browser that paid — it carries no
+              personal data and expires quickly.
             </p>
             <p>
               A few webcam feeds are embedded YouTube players. If you click to play one, YouTube (Google)
@@ -86,11 +93,12 @@ function PrivacyPage() {
 
           <Section title="Who we share data with">
             <p>
-              We use two processors, and only send each what it needs to do its job: Stripe for payments,
-              and Anthropic for AI chat replies and the AI-assisted part of the aurora score. Both are bound
-              by their own data-protection terms. We don't sell your data, and we don't use it for
-              advertising. Stripe and Anthropic are based in the US, so some processing happens outside the
-              EU/EEA under their standard data-transfer safeguards.
+              We use a small number of processors, and only send each what it needs to do its job: Stripe for
+              payments, Anthropic for AI chat replies and the AI-assisted part of the aurora score, and Google
+              (Tag Manager) for analytics if you accept the cookie banner. All are bound by their own
+              data-protection terms. We don't sell your data, and we don't use it for advertising. Stripe,
+              Anthropic and Google are based in the US, so some processing happens outside the EU/EEA under
+              their standard data-transfer safeguards.
             </p>
           </Section>
 

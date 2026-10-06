@@ -32,6 +32,7 @@ import LoadingScreen from './components/ui/LoadingScreen';
 import TierBadge from './components/ui/TierBadge';
 import AuthButton from './components/ui/AuthButton';
 import Footer from './components/ui/Footer';
+import ConsentBanner from './components/ui/ConsentBanner';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
@@ -172,16 +173,19 @@ function Dashboard() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/pricing" element={<PricingPage />} />
-      <Route path="/create-password" element={<CreatePasswordPage />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/terms" element={<TermsPage />} />
-      <Route path="/contact" element={<ContactPage />} />
-      <Route path="*" element={<Dashboard />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/create-password" element={<CreatePasswordPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="*" element={<Dashboard />} />
+      </Routes>
+      <ConsentBanner />
+    </>
   );
 }
 
