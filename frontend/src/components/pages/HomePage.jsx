@@ -24,7 +24,7 @@ function HomePage({ snapshot, tier, mapInitialOffset = 0 }) {
     <div className="grid grid-cols-1 gap-3 p-3">
       <KpGaugeWidget kp={kp?.value} timeTag={kp?.time_tag} />
       <BzWidget bz={bz} />
-      <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 24 hours.">
+      <Gated locked={locked} label="Bz trend" description="See how Bz has moved over the last 12 hours.">
         <BzTrendChart locked={locked} />
       </Gated>
       <DarkSkyWidget darkSky={darkSky} city={location?.city} />

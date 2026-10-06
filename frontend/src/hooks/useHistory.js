@@ -1,6 +1,22 @@
 import { useEffect, useState } from 'react';
 import { getHistoryRange } from '../services/apiClient';
 
+// App.js keeps the desktop and mobile layouts both mounted at once (CSS `hidden md:block` /
+// `md:hidden` picks which one's visible, not conditional rendering) — so two widgets asking
+// for the same range at the same moment is normal, not a caller bug. Share the in-flight
+// promise instead of firing the request twice; dropped once settled, so it's not a cache.
+const inFlightRequests = new Map();
+
+function fetchRangeDeduped(from, to) {
+  const key = `${from}|${to}`;
+  let promise = inFlightRequests.get(key);
+  if (!promise) {
+    promise = getHistoryRange(from, to).finally(() => inFlightRequests.delete(key));
+    inFlightRequests.set(key, promise);
+  }
+  return promise;
+}
+
 /**
  * Fetches persisted history for the Historical page. `from`/`to` are ISO
  * datetime strings; pass `null`/`undefined` to omit either bound.
@@ -28,7 +44,7 @@ export function useHistory(from, to, enabled = true) {
     setLoading(true);
     setError(null);
 
-    getHistoryRange(from, to)
+    fetchRangeDeduped(from, to)
       .then((result) => {
         if (cancelled) return;
         // Backend may return a bare array or a { data: [...] } envelope —

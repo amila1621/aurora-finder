@@ -3,14 +3,16 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceL
 import { TrendingUp, Loader2, AlertCircle } from 'lucide-react';
 import { useHistory } from '../../hooks/useHistory';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const WINDOW_MS = 12 * 60 * 60 * 1000;
 
 // Mirrors HistoricalPage.jsx's normalizeRow — the /api/history/range row shape isn't
 // finalized yet, so pull whichever field name is actually there.
+// `time` is converted to epoch ms (not kept as an ISO string) so XAxis below can use a
+// numeric scale — ticks are then spaced by actual elapsed time instead of by array index.
 function normalizeRow(row) {
   const time = row.captured_at ?? row.generated_at ?? null;
   const bz = row.bz_gsm ?? row.bz ?? row.space_weather?.solar_wind?.bz ?? null;
-  return { time, bz };
+  return { time: time ? new Date(time).getTime() : null, bz };
 }
 
 function CustomTooltip({ active, payload, label }) {
@@ -24,7 +26,7 @@ function CustomTooltip({ active, payload, label }) {
 }
 
 /**
- * Trailing 24h of Bz (nT) from persisted history (`/api/history/range`, same premium-gated
+ * Trailing 12h of Bz (nT) from persisted history (`/api/history/range`, same premium-gated
  * endpoint HistoricalPage uses). There's no Bz *forecast* here on purpose — unlike Kp, the
  * interplanetary field's orientation isn't predictable beyond the ~30-60 min it takes the
  * solar wind to travel from the L1 satellites to Earth, so this only ever looks backward.
@@ -34,8 +36,12 @@ function CustomTooltip({ active, payload, label }) {
  */
 function BzTrendChart({ locked, embedded = false }) {
   const { from, to } = useMemo(() => {
+    // Rounded to the minute (irrelevant for a 12h chart) so the desktop and mobile
+    // instances — both always mounted, see App.js — compute an identical range and
+    // useHistory's dedup can actually match them instead of racing two fetches.
     const now = new Date();
-    return { from: new Date(now.getTime() - DAY_MS).toISOString(), to: now.toISOString() };
+    now.setSeconds(0, 0);
+    return { from: new Date(now.getTime() - WINDOW_MS).toISOString(), to: now.toISOString() };
   }, []);
   const { data, loading, error } = useHistory(from, to, !locked);
   const rows = useMemo(() => data.map(normalizeRow).filter((r) => r.time && r.bz != null), [data]);
@@ -45,7 +51,7 @@ function BzTrendChart({ locked, embedded = false }) {
       <div className="flex items-center gap-2 mb-2">
         <TrendingUp className="w-4 h-4 text-indigo-300" />
         <h3 className="text-sm font-bold text-white">Bz Trend</h3>
-        <span className="text-[10px] text-gray-400">Last 24h</span>
+        <span className="text-[10px] text-gray-400">Last 12h</span>
       </div>
 
       {loading && (
@@ -80,6 +86,8 @@ function BzTrendChart({ locked, embedded = false }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#475569" vertical={false} />
               <XAxis
                 dataKey="time"
+                type="number"
+                domain={['dataMin', 'dataMax']}
                 tickFormatter={(t) => new Date(t).toLocaleTimeString([], { hour: '2-digit' })}
                 tick={{ fill: '#cbd5e1', fontSize: 10 }}
                 axisLine={{ stroke: '#475569' }}
