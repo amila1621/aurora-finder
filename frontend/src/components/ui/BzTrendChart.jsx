@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
 import { TrendingUp, Loader2, AlertCircle } from 'lucide-react';
 import { useHistory } from '../../hooks/useHistory';
+import { fmt } from './format';
 
 const WINDOW_MS = 12 * 60 * 60 * 1000;
 
@@ -15,12 +16,12 @@ function normalizeRow(row) {
   return { time: time ? new Date(time).getTime() : null, bz };
 }
 
-function CustomTooltip({ active, payload, label }) {
+export function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length || payload[0].value == null) return null;
   return (
     <div className="bg-slate-900/95 border border-indigo-500/45 rounded-lg px-3 py-2 text-xs">
       <div className="text-gray-300">{new Date(label).toLocaleString([], { hour: '2-digit', minute: '2-digit' })}</div>
-      <div className="text-indigo-300 font-bold">Bz {payload[0].value.toFixed(1)} nT</div>
+      <div className="text-indigo-300 font-bold">Bz {fmt(payload[0].value, 1)} nT</div>
     </div>
   );
 }

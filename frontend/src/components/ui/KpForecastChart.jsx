@@ -1,14 +1,14 @@
 import React from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
 import { TrendingUp, Clock, Moon, Sparkles } from 'lucide-react';
-import { formatClockTime } from './format';
+import { fmt, formatClockTime } from './format';
 
-function CustomTooltip({ active, payload, label }) {
+export function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-slate-900/95 border border-purple-500/45 rounded-lg px-3 py-2 text-xs">
       <div className="text-gray-300">{new Date(label).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-      <div className="text-purple-300 font-bold">Kp {payload[0].value.toFixed(1)}</div>
+      <div className="text-purple-300 font-bold">Kp {fmt(payload[0].value, 1)}</div>
     </div>
   );
 }
