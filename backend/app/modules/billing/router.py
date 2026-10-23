@@ -3,6 +3,7 @@
 POST /api/billing/checkout        — anonymous-ok, creates a Stripe Checkout Session
 POST /api/billing/webhook         — Stripe-only, verified via signature (not auth-gated)
 GET  /api/billing/session-status  — polled by the frontend post-checkout redirect
+POST /api/billing/passes/{id}/start-date — owner moves a bought pass that hasn't started yet
 """
 
 from __future__ import annotations
@@ -15,9 +16,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_session
+from app.modules.auth.dependencies import get_current_account
+from app.modules.auth.models import Account
 from app.modules.billing.client import client
-from app.modules.billing.schemas import CheckoutRequest, CheckoutResponse, SessionStatusResponse
-from app.modules.billing.service import create_checkout_session, fulfill_checkout_session, get_session_status
+from app.modules.billing.pass_dates import validate_start_date
+from app.modules.billing.schemas import (
+    ChangeStartDateRequest,
+    CheckoutRequest,
+    CheckoutResponse,
+    PassResponse,
+    SessionStatusResponse,
+)
+from app.modules.billing.service import (
+    PassNotChangeable,
+    PassNotFound,
+    change_pass_start_date,
+    create_checkout_session,
+    fulfill_checkout_session,
+    get_session_status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +47,12 @@ NONCE_COOKIE_MAX_AGE_SECONDS = 3600
 
 @router.post("/api/billing/checkout")
 async def checkout(body: CheckoutRequest, response: Response) -> CheckoutResponse:
-    checkout_url, nonce = create_checkout_session(body.plan)
+    if body.start_date is not None:
+        try:
+            validate_start_date(body.start_date)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+    checkout_url, nonce = create_checkout_session(body.plan, body.start_date)
     response.set_cookie(
         key=NONCE_COOKIE_NAME,
         value=nonce,
@@ -75,3 +97,25 @@ async def session_status(
     checkout_nonce: str | None = Cookie(default=None, alias=NONCE_COOKIE_NAME),
 ) -> SessionStatusResponse:
     return await get_session_status(session, session_id, checkout_nonce)
+
+
+@router.post("/api/billing/passes/{entitlement_id}/start-date")
+async def change_start_date(
+    entitlement_id: int,
+    body: ChangeStartDateRequest,
+    account: Account | None = Depends(get_current_account),
+    session: AsyncSession = Depends(get_session),
+) -> PassResponse:
+    if account is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        entitlement = await change_pass_start_date(session, account.id, entitlement_id, body.start_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except PassNotFound:
+        raise HTTPException(status_code=404, detail="Pass not found")
+    except PassNotChangeable:
+        raise HTTPException(status_code=409, detail="This pass has already started, so its date can't be changed")
+    return PassResponse(
+        id=entitlement.id, plan=entitlement.plan, starts_at=entitlement.starts_at, expires_at=entitlement.expires_at
+    )

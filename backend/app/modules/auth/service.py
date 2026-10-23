@@ -75,6 +75,16 @@ async def get_active_entitlement(account: Account | None, session: AsyncSession)
     return result.scalar_one_or_none()
 
 
+async def get_upcoming_entitlements(account: Account, session: AsyncSession) -> list[Entitlement]:
+    """Passes that haven't started yet (bought in advance, or a future-dated admin grant)."""
+    result = await session.execute(
+        select(Entitlement)
+        .where(Entitlement.account_id == account.id, Entitlement.starts_at > datetime.now(UTC))
+        .order_by(Entitlement.starts_at)
+    )
+    return list(result.scalars())
+
+
 async def get_tier_for_account(
     account: Account | None, session: AsyncSession
 ) -> Literal["free", "premium"]:

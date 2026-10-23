@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Check, Loader2 } from 'lucide-react';
+import { Sparkles, Check, Loader2, CalendarDays } from 'lucide-react';
 import { postCheckout } from '../../services/apiClient';
 import { trackBeginCheckout } from '../../utils/analytics';
+import { latestStartDate, todayInFinland } from '../../utils/passDates';
 import Footer from '../ui/Footer';
 
 // Display-only amounts in EUR cents — must match the Stripe prices behind STRIPE_PRICE_ID_*.
@@ -44,6 +45,10 @@ const PLANS = [
 function PricingPage() {
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState(null);
+  // Guests often book a Lapland trip months ahead — let them buy now and have the pass start then.
+  const today = todayInFinland();
+  const [startDate, setStartDate] = useState(today);
+  const startsLater = startDate > today;
 
   const handleChoose = async (plan) => {
     setError(null);
@@ -51,7 +56,7 @@ function PricingPage() {
     const { title, priceCents } = PLANS.find((p) => p.plan === plan);
     trackBeginCheckout({ plan, title, priceCents });
     try {
-      const { checkout_url } = await postCheckout(plan);
+      const { checkout_url } = await postCheckout(plan, startsLater ? startDate : null);
       window.location.href = checkout_url;
     } catch (err) {
       setError(err.message || 'Could not start checkout.');
@@ -71,6 +76,27 @@ function PricingPage() {
             The live score, weather, and regional map are always free, and so are a few AI chat
             messages a day. A pass unlocks the Kp forecast, flare alerts, the optimal viewing
             window, historical charts, and unlimited AI chat for your trip.
+          </p>
+        </div>
+
+        <div className="max-w-md mx-auto bg-slate-900/70 border border-slate-700 rounded-2xl p-4 space-y-2">
+          <label htmlFor="pass-start-date" className="flex items-center gap-2 text-sm font-semibold text-white">
+            <CalendarDays className="w-4 h-4 text-purple-300" />
+            When does your trip start?
+          </label>
+          <input
+            id="pass-start-date"
+            type="date"
+            value={startDate}
+            min={today}
+            max={latestStartDate(today)}
+            onChange={(e) => setStartDate(e.target.value || today)}
+            className="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-sm text-white [color-scheme:dark] focus:outline-none focus:border-purple-400"
+          />
+          <p className="text-xs text-gray-400">
+            {startsLater
+              ? 'Your pass starts at 12:00 (Finnish time) on this date, so it covers that whole night. You can change the date any time before it starts.'
+              : 'Your pass starts right after payment. Travelling later? Pick your arrival date, up to 12 months ahead.'}
           </p>
         </div>
 
