@@ -271,6 +271,22 @@ class TestPremiumPreview:
         assert body["expires_in"] == settings.PREMIUM_PREVIEW_SECONDS
         assert security.decode_preview_ticket(body["preview_ticket"]) is not None
 
+    async def test_refresh_within_cooldown_gets_429(self, http_client):
+        first = await http_client.post("/api/auth/preview-ticket")
+        assert first.status_code == 200
+        cookie = first.cookies.get("aurora_preview_used")
+        assert cookie
+
+        again = await http_client.post("/api/auth/preview-ticket", cookies={"aurora_preview_used": cookie})
+        assert again.status_code == 429
+
+    async def test_cooldown_cookie_outlives_the_preview_by_the_cooldown(self, http_client):
+        res = await http_client.post("/api/auth/preview-ticket")
+        set_cookie = res.headers["set-cookie"]
+        lockout = settings.PREMIUM_PREVIEW_SECONDS + settings.PREMIUM_PREVIEW_COOLDOWN_SECONDS
+        assert f"Max-Age={lockout}" in set_cookie
+        assert "HttpOnly" in set_cookie and "Path=/api/auth/preview-ticket" in set_cookie
+
     async def test_disabled_when_seconds_is_zero(self, http_client, monkeypatch):
         monkeypatch.setattr(settings, "PREMIUM_PREVIEW_SECONDS", 0)
         res = await http_client.post("/api/auth/preview-ticket")

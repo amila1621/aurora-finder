@@ -9,7 +9,7 @@ POST /api/auth/preview-ticket
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,8 @@ from app.modules.auth.schemas import (
 )
 
 router = APIRouter()
+
+PREVIEW_COOLDOWN_COOKIE = "aurora_preview_used"
 
 
 @router.post("/api/auth/login")
@@ -86,11 +88,25 @@ async def ws_ticket(account: Account | None = Depends(get_current_account)) -> W
 
 
 @router.post("/api/auth/preview-ticket")
-async def preview_ticket() -> PreviewTicketResponse:
+async def preview_ticket(request: Request, response: Response) -> PreviewTicketResponse:
     """A short premium preview for free viewers, minted once per page load — see
-    dependencies.get_viewing_tier for what it unlocks."""
+    dependencies.get_viewing_tier for what it unlocks. A cookie then refuses another one until
+    PREMIUM_PREVIEW_COOLDOWN_SECONDS after this preview ends, so a refresh doesn't re-unlock.
+    Clearing cookies or a private window gets around it — fine for a teaser."""
     if settings.PREMIUM_PREVIEW_SECONDS <= 0:
         raise HTTPException(status_code=404, detail="Not found")
+    lockout = settings.PREMIUM_PREVIEW_SECONDS + settings.PREMIUM_PREVIEW_COOLDOWN_SECONDS
+    if request.cookies.get(PREVIEW_COOLDOWN_COOKIE):
+        raise HTTPException(status_code=429, detail="Preview already used", headers={"Retry-After": str(lockout)})
+    response.set_cookie(
+        key=PREVIEW_COOLDOWN_COOKIE,
+        value="1",
+        max_age=lockout,
+        httponly=True,
+        secure=True,
+        samesite="none",  # same reason as the billing nonce cookie: frontend/backend differ by port in dev
+        path="/api/auth/preview-ticket",
+    )
     return PreviewTicketResponse(
         preview_ticket=security.create_preview_ticket(), expires_in=settings.PREMIUM_PREVIEW_SECONDS
     )
