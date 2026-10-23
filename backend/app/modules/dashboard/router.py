@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from app.core.cache import cache
 from app.core.websocket_manager import manager
 from app.modules.astronomy.magnetic import is_within_viewing_window
-from app.modules.auth.dependencies import get_current_tier, get_current_tier_ws
+from app.modules.auth.dependencies import get_viewing_tier, get_ws_viewer
 from app.modules.dashboard.fixture import build_fixture_snapshot
 from app.modules.dashboard.location_service import LocationBusy, UnknownPlace, snapshot_for_selection
 from app.modules.dashboard.places import list_places
@@ -37,7 +37,7 @@ async def _current_snapshot() -> DashboardSnapshot | None:
 
 
 @router.get("/api/dashboard/latest")
-async def get_latest_snapshot(tier: str = Depends(get_current_tier)) -> dict:
+async def get_latest_snapshot(tier: str = Depends(get_viewing_tier)) -> dict:
     snapshot = await _current_snapshot()
     if snapshot is None:
         raise HTTPException(status_code=503, detail="no data yet")
@@ -63,7 +63,7 @@ async def get_snapshot_at(
     place: str | None = Query(None, max_length=64),
     lat: float | None = Query(None, ge=-90, le=90),
     lon: float | None = Query(None, ge=-180, le=180),
-    tier: str = Depends(get_current_tier),
+    tier: str = Depends(get_viewing_tier),
 ) -> dict:
     """Snapshot for a curated place (`place`) or a browser-supplied location (`lat` + `lon`).
 
@@ -90,12 +90,15 @@ async def get_snapshot_at(
 
 
 @router.websocket("/ws/dashboard")
-async def websocket_dashboard(websocket: WebSocket, tier: str = Depends(get_current_tier_ws)) -> None:
-    await manager.connect(websocket, tier)
+async def websocket_dashboard(
+    websocket: WebSocket, viewer: tuple[str, datetime | None] = Depends(get_ws_viewer)
+) -> None:
+    tier, preview_until = viewer
+    await manager.connect(websocket, tier, preview_until)
     try:
         snapshot = await _current_snapshot()
         if snapshot is not None:
-            if tier == "premium":
+            if manager.sees_premium(tier, preview_until):
                 await websocket.send_text(snapshot.model_dump_json())
             else:
                 full = snapshot.model_dump(mode="json")

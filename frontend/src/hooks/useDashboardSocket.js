@@ -34,9 +34,11 @@ async function mintWsTicket() {
  * @param {string} tier — the account's current tier. The server trims the payload per connection, so a
  *   tier change on the same token (a pass bought or granted while the tab is open) also reopens the
  *   connection; it is otherwise unused here.
+ * @param {string|null} previewTicket — premium preview ticket for a free viewer (see usePremiumPreview). Its
+ *   arrival reopens the connection once; the server stops honouring it when it expires, with no reconnect.
  * @returns {{ data: object|null, connected: boolean, usingFallback: boolean, lastUpdated: Date|null }}
  */
-export function useDashboardSocket(token = null, tier = 'free') {
+export function useDashboardSocket(token = null, tier = 'free', previewTicket = null) {
   const [data, setData] = useState(null);
   const [connected, setConnected] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
@@ -115,7 +117,7 @@ export function useDashboardSocket(token = null, tier = 'free') {
       const wsTicket = token ? await mintWsTicket() : null;
       if (cancelled) return;
 
-      socket = new DashboardSocket('/ws/dashboard', wsTicket);
+      socket = new DashboardSocket('/ws/dashboard', wsTicket, previewTicket);
       socketRef.current = socket;
 
       unsubscribeMessage = socket.onMessage((snapshot) => {
@@ -162,7 +164,7 @@ export function useDashboardSocket(token = null, tier = 'free') {
     // free payload until a manual refresh. `applySnapshot`/`startFallbackPolling`/
     // `stopFallbackPolling`/`scheduleReconnect` are stable via useCallback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, tier]);
+  }, [token, tier, previewTicket]);
 
   return { data, connected, usingFallback, lastUpdated };
 }

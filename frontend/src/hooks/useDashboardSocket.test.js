@@ -63,7 +63,7 @@ test('mints a fresh ticket before reconnecting, since the original one expires a
 
   renderHook(() => useDashboardSocket('tok', 'premium'));
   await waitFor(() => expect(socket.connect).toHaveBeenCalledTimes(1));
-  expect(DashboardSocket).toHaveBeenCalledWith('/ws/dashboard', 'first');
+  expect(DashboardSocket).toHaveBeenCalledWith('/ws/dashboard', 'first', null);
 
   emitStatus('closed');
   await waitFor(() => expect(socket.connect).toHaveBeenCalledTimes(2), { timeout: 3000 });

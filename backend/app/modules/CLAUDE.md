@@ -54,6 +54,11 @@ are what their names say.
   The real access token is never put in a URL: the WebSocket connect query param instead
   carries a 60s single-purpose `ws_ticket` minted via `POST /api/auth/ws-ticket` (an
   authenticated REST call, so the real token only ever travels as an `Authorization` header).
+  **Premium preview:** free viewers get `PREMIUM_PREVIEW_SECONDS` (50) of premium per page load via an anonymous
+  `POST /api/auth/preview-ticket` (`typ="preview"`), sent as `X-Aurora-Preview` (REST) or `?preview=` (WS).
+  `get_viewing_tier`/`require_viewing_entitlement` honour it (dashboard snapshot, history, map forecast); the WS
+  manager downgrades the connection once it expires. `get_current_tier` ignores it, so the AI chat stays metered.
+  Refreshing mints a new one — that's accepted. `0` disables it.
 - `billing` — Stripe Checkout (one-time day/3-day/week passes, not subscriptions; `month` is retired but
   still fulfilled for checkouts started before it was dropped) + webhook.
   The webhook (`checkout.session.completed`) is the only place an entitlement is ever created —

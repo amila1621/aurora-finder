@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.cache import regional_cache, regional_forecast_cache
-from app.modules.auth.dependencies import require_entitlement
+from app.modules.auth.dependencies import require_viewing_entitlement
 
 router = APIRouter()
 
@@ -14,7 +14,7 @@ async def get_latest_regional_aurora() -> dict:
     return cached
 
 
-@router.get("/api/regional-aurora/forecast", dependencies=[Depends(require_entitlement)])
+@router.get("/api/regional-aurora/forecast", dependencies=[Depends(require_viewing_entitlement)])
 async def get_regional_aurora_forecast() -> dict:
     cached = await regional_forecast_cache.get()
     if cached is None:

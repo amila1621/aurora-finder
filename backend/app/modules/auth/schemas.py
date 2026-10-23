@@ -29,3 +29,8 @@ class MeResponse(BaseModel):
 
 class WsTicketResponse(BaseModel):
     ws_ticket: str
+
+
+class PreviewTicketResponse(BaseModel):
+    preview_ticket: str
+    expires_in: int
