@@ -34,6 +34,7 @@ import AuthButton from './components/ui/AuthButton';
 import Footer from './components/ui/Footer';
 import ConsentBanner from './components/ui/ConsentBanner';
 import PreviewBanner from './components/ui/PreviewBanner';
+import UpcomingPassNotice from './components/ui/UpcomingPassNotice';
 import usePremiumPreview from './hooks/usePremiumPreview';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -161,6 +162,7 @@ function Dashboard() {
       </header>
 
       {preview.active && <PreviewBanner secondsLeft={preview.secondsLeft} />}
+      <UpcomingPassNotice />
 
       {locationMessage && (
         <p role="status" className="bg-amber-500/15 border-b border-amber-500/35 text-amber-200 text-xs px-3 py-1.5">

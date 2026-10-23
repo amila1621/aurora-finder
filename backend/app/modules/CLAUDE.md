@@ -62,6 +62,11 @@ are what their names say.
   after it ends, so a refresh doesn't re-unlock; clearing cookies gets around it — accepted. `0` disables the preview.
 - `billing` — Stripe Checkout (one-time day/3-day/week passes, not subscriptions; `month` is retired but
   still fulfilled for checkouts started before it was dropped) + webhook.
+  **Advance passes** (`billing/pass_dates.py`): checkout takes an optional `start_date` (Finnish date, today to
+  12 months ahead) carried in Stripe `metadata.start_date`; the webhook starts a future pass at **12:00 Finnish
+  time** that day (noon-to-noon covers the whole night), today/absent = now. The owner can move a bought pass
+  until it starts (`POST /api/billing/passes/{id}/start-date`, length kept; admin grants and started passes → 409).
+  `/api/auth/me` lists them as `upcoming_passes` — the account still reads `free` until the start.
   The webhook (`checkout.session.completed`) is the only place an entitlement is ever created —
   never trust a client-side success redirect. `session-status` mints the post-checkout
   password-setup token once the webhook has landed (polled by the frontend to cover the race),

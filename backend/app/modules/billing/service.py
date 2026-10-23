@@ -11,7 +11,7 @@ dynamic payment methods are enabled since we deliberately never restrict
 from __future__ import annotations
 
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import stripe
 from sqlalchemy import select
@@ -21,6 +21,7 @@ from app.core.config import settings
 from app.modules.auth import security, service as auth_service
 from app.modules.auth.models import Entitlement
 from app.modules.billing.client import client
+from app.modules.billing.pass_dates import pass_starts_at, today_in_finland, validate_start_date
 from app.modules.billing.schemas import Plan, SessionStatusResponse
 
 PLAN_PRICE_IDS: dict[Plan, str] = {
@@ -39,7 +40,7 @@ PLAN_DURATIONS: dict[str, timedelta] = {
 }
 
 
-def create_checkout_session(plan: Plan) -> tuple[str, str]:
+def create_checkout_session(plan: Plan, start_date: date | None = None) -> tuple[str, str]:
     """Returns (checkout_url, checkout_nonce). The nonce is set by the router as an HttpOnly
     cookie on the browser that starts checkout, and passed to Stripe as `client_reference_id`
     — session-status later requires the cookie to match before it will mint a signup token,
@@ -47,17 +48,32 @@ def create_checkout_session(plan: Plan) -> tuple[str, str]:
     to obtain a credential for someone else's purchase.
     """
     nonce = secrets.token_urlsafe(32)
-    session = client.checkout.sessions.create(
-        params={
-            "mode": "payment",
-            "line_items": [{"price": PLAN_PRICE_IDS[plan], "quantity": 1}],
-            "success_url": f"{settings.FRONTEND_URL}/create-password?session_id={{CHECKOUT_SESSION_ID}}",
-            "cancel_url": f"{settings.FRONTEND_URL}/pricing?canceled=true",
-            "metadata": {"plan": plan},
-            "client_reference_id": nonce,
+    params = {
+        "mode": "payment",
+        "line_items": [{"price": PLAN_PRICE_IDS[plan], "quantity": 1}],
+        "success_url": f"{settings.FRONTEND_URL}/create-password?session_id={{CHECKOUT_SESSION_ID}}",
+        "cancel_url": f"{settings.FRONTEND_URL}/pricing?canceled=true",
+        "metadata": {"plan": plan},
+        "client_reference_id": nonce,
+    }
+    if start_date is not None and start_date > today_in_finland():
+        # Read back by fulfill_checkout_session; also shown on the payment page and the receipt.
+        params["metadata"]["start_date"] = start_date.isoformat()
+        label = f"{start_date.day} {start_date:%b %Y}"
+        params["custom_text"] = {
+            "submit": {"message": f"Your pass starts on {label} at 12:00 Finnish time. You can change the date until then."}
         }
-    )
+        params["payment_intent_data"] = {"description": f"Aurora Finder pass starting {label}"}
+    session = client.checkout.sessions.create(params=params)
     return session.url, nonce
+
+
+def _metadata_start_date(metadata) -> date | None:
+    raw = metadata.get("start_date") if metadata else None
+    try:
+        return date.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
 
 
 async def fulfill_checkout_session(session: AsyncSession, stripe_session: stripe.checkout.Session) -> None:
@@ -90,7 +106,7 @@ async def fulfill_checkout_session(session: AsyncSession, stripe_session: stripe
     )
 
     plan = stripe_session.metadata["plan"]
-    starts_at = datetime.now(UTC)
+    starts_at = pass_starts_at(_metadata_start_date(stripe_session.metadata))
     entitlement = Entitlement(
         account_id=account.id,
         plan=plan,
@@ -138,3 +154,31 @@ async def get_session_status(
 
     signup_token = security.create_signup_token(account.id, account.email)
     return SessionStatusResponse(status="ready", already_has_password=False, signup_token=signup_token)
+
+
+class PassNotFound(Exception):
+    pass
+
+
+class PassNotChangeable(Exception):
+    pass
+
+
+async def change_pass_start_date(
+    session: AsyncSession, account_id: int, entitlement_id: int, start_date: date
+) -> Entitlement:
+    """Moves a bought pass that hasn't started yet, keeping its length. Raises ValueError for a
+    date outside the booking window, PassNotFound if it isn't this account's, and
+    PassNotChangeable once it has started or if it was granted by an admin rather than bought."""
+    validate_start_date(start_date)
+    entitlement = await session.get(Entitlement, entitlement_id)
+    if entitlement is None or entitlement.account_id != account_id:
+        raise PassNotFound()
+    now = datetime.now(UTC)
+    if entitlement.source != "stripe" or entitlement.starts_at <= now:
+        raise PassNotChangeable()
+    length = entitlement.expires_at - entitlement.starts_at
+    entitlement.starts_at = pass_starts_at(start_date, now)
+    entitlement.expires_at = entitlement.starts_at + length
+    await session.commit()
+    return entitlement

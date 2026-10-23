@@ -22,6 +22,7 @@ from app.modules.auth.schemas import (
     LoginRequest,
     MeResponse,
     PreviewTicketResponse,
+    UpcomingPass,
     SetPasswordRequest,
     TokenResponse,
     WsTicketResponse,
@@ -71,10 +72,17 @@ async def me(
     if account is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
     entitlement = await service.get_active_entitlement(account, session)
+    upcoming = await service.get_upcoming_entitlements(account, session)
     return MeResponse(
         email=account.email,
         tier="premium" if entitlement is not None else "free",
         entitlement_expires_at=entitlement.expires_at if entitlement is not None else None,
+        upcoming_passes=[
+            UpcomingPass(
+                id=e.id, plan=e.plan, starts_at=e.starts_at, expires_at=e.expires_at, can_change_date=e.source == "stripe"
+            )
+            for e in upcoming
+        ],
     )
 
 

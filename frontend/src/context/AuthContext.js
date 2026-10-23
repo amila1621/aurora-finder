@@ -37,6 +37,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [email, setEmail] = useState(null);
   const [tier, setTier] = useState('free');
+  const [upcomingPasses, setUpcomingPasses] = useState([]);
   const [initializing, setInitializing] = useState(true);
 
   const applySession = useCallback((newToken, me) => {
@@ -45,6 +46,7 @@ export function AuthProvider({ children }) {
     writeStoredToken(newToken);
     setEmail(me?.email ?? null);
     setTier(me?.tier ?? 'free');
+    setUpcomingPasses(me?.upcoming_passes ?? []);
   }, []);
 
   const clearSession = useCallback(() => {
@@ -53,6 +55,7 @@ export function AuthProvider({ children }) {
     writeStoredToken(null);
     setEmail(null);
     setTier('free');
+    setUpcomingPasses([]);
   }, []);
 
   useEffect(() => {
@@ -82,6 +85,7 @@ export function AuthProvider({ children }) {
         if (cancelled) return;
         setEmail(me?.email ?? null);
         setTier(me?.tier ?? 'free');
+        setUpcomingPasses(me?.upcoming_passes ?? []);
       } catch (err) {
         // A rejected token means the session is over; any other failure (offline, 5xx) keeps what we have.
         if (!cancelled && err?.status === 401) clearSession();
@@ -129,7 +133,14 @@ export function AuthProvider({ children }) {
     clearSession();
   }, [clearSession]);
 
-  const value = { token, email, tier, initializing, login, logout, setPasswordAndLogin };
+  // After a change that only the server knows about (e.g. moving a pass's start date).
+  const refreshAccount = useCallback(async () => {
+    const me = await getMe();
+    setTier(me?.tier ?? 'free');
+    setUpcomingPasses(me?.upcoming_passes ?? []);
+  }, []);
+
+  const value = { token, email, tier, upcomingPasses, initializing, login, logout, setPasswordAndLogin, refreshAccount };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

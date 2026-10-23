@@ -124,11 +124,22 @@ export function getHealth() {
   return request('/api/health');
 }
 
-/** POST /api/billing/checkout — { plan } in, { checkout_url } out (redirect the browser there). */
-export function postCheckout(plan) {
+/**
+ * POST /api/billing/checkout — { plan, start_date } in, { checkout_url } out (redirect the browser there).
+ * `startDate` is a 'YYYY-MM-DD' Finnish date up to 12 months ahead; null or today = start right away.
+ */
+export function postCheckout(plan, startDate = null) {
   return request('/api/billing/checkout', {
     method: 'POST',
-    body: JSON.stringify({ plan }),
+    body: JSON.stringify(startDate ? { plan, start_date: startDate } : { plan }),
+  });
+}
+
+/** POST /api/billing/passes/:id/start-date — moves a bought pass that hasn't started yet. */
+export function postChangePassStartDate(passId, startDate) {
+  return request(`/api/billing/passes/${passId}/start-date`, {
+    method: 'POST',
+    body: JSON.stringify({ start_date: startDate }),
   });
 }
 

@@ -21,10 +21,19 @@ class TokenResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
 
 
+class UpcomingPass(BaseModel):
+    id: int
+    plan: str
+    starts_at: datetime
+    expires_at: datetime
+    can_change_date: bool  # bought passes only; admin grants are dated by the admin
+
+
 class MeResponse(BaseModel):
     email: str
     tier: Literal["free", "premium"]
     entitlement_expires_at: datetime | None = None
+    upcoming_passes: list[UpcomingPass] = []
 
 
 class WsTicketResponse(BaseModel):
