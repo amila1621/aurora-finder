@@ -58,7 +58,8 @@ are what their names say.
   `POST /api/auth/preview-ticket` (`typ="preview"`), sent as `X-Aurora-Preview` (REST) or `?preview=` (WS).
   `get_viewing_tier`/`require_viewing_entitlement` honour it (dashboard snapshot, history, map forecast); the WS
   manager downgrades the connection once it expires. `get_current_tier` ignores it, so the AI chat stays metered.
-  Refreshing mints a new one — that's accepted. `0` disables it.
+  An HttpOnly `aurora_preview_used` cookie then refuses another (429) until `PREMIUM_PREVIEW_COOLDOWN_SECONDS` (600)
+  after it ends, so a refresh doesn't re-unlock; clearing cookies gets around it — accepted. `0` disables the preview.
 - `billing` — Stripe Checkout (one-time day/3-day/week passes, not subscriptions; `month` is retired but
   still fulfilled for checkouts started before it was dropped) + webhook.
   The webhook (`checkout.session.completed`) is the only place an entitlement is ever created —

@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # Free viewers get premium dashboard data for this long after each page load (a preview ticket,
     # POST /api/auth/preview-ticket), then the premium widgets lock. 0 disables the preview.
     PREMIUM_PREVIEW_SECONDS: int = 50
+    # After a preview ends, that browser can't start another for this long (an HttpOnly cookie set
+    # when the ticket is minted), so a refresh doesn't immediately unlock the widgets again.
+    PREMIUM_PREVIEW_COOLDOWN_SECONDS: int = 600
 
     # Stripe — server-side only; passes are one-time purchases, not subscriptions
     STRIPE_SECRET_KEY: str = ""

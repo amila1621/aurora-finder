@@ -10,7 +10,9 @@ let previewStarted = false;
  * server, 50s by default) after the page loads, then they lock. The server enforces the window via
  * the ticket's expiry; this hook only mirrors it so the UI locks at the same moment.
  *
- * Waits for the auth check (`initializing`) so a premium account never mints one.
+ * Waits for the auth check (`initializing`) so a premium account never mints one. The server also
+ * refuses a new ticket (429) for 10 min after a preview ends, so a refresh stays locked; any error
+ * just leaves the viewer on the free tier.
  *
  * @returns {{ ticket: string|null, active: boolean, secondsLeft: number }} — `ticket` stays set after
  *   the preview ends (the server ignores it by then), so the socket isn't reopened a second time.
