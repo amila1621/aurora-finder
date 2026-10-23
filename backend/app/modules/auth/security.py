@@ -56,7 +56,7 @@ def _encode(claims: dict[str, Any]) -> str:
     return jwt.encode(claims, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
-def _decode(token: str, expected_typ: Literal["access", "signup", "ws_ticket", "admin_session"]) -> dict[str, Any] | None:
+def _decode(token: str, expected_typ: Literal["access", "signup", "ws_ticket", "preview", "admin_session"]) -> dict[str, Any] | None:
     try:
         claims = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
     except jwt.PyJWTError:
@@ -100,12 +100,13 @@ def decode_signup_token(token: str) -> dict[str, Any] | None:
     return _decode(token, "signup")
 
 
-def create_ws_ticket(account_id: int, email: str) -> str:
+def create_ws_ticket(account_id: int) -> str:
+    # No email claim: the ticket travels in the WS URL, which access logs record verbatim, and
+    # resolving the connection only needs `sub`.
     now = datetime.now(UTC)
     return _encode(
         {
             "sub": str(account_id),
-            "email": email,
             "typ": "ws_ticket",
             "iat": now,
             "exp": now + timedelta(seconds=WS_TICKET_EXPIRE_SECONDS),
@@ -115,6 +116,17 @@ def create_ws_ticket(account_id: int, email: str) -> str:
 
 def decode_ws_ticket(token: str) -> dict[str, Any] | None:
     return _decode(token, "ws_ticket")
+
+
+def create_preview_ticket() -> str:
+    """Anonymous, so anyone can mint one per page load — that's the intended preview (see
+    PREMIUM_PREVIEW_SECONDS). It only ever unlocks *viewing* premium data, never anything metered."""
+    now = datetime.now(UTC)
+    return _encode({"typ": "preview", "iat": now, "exp": now + timedelta(seconds=settings.PREMIUM_PREVIEW_SECONDS)})
+
+
+def decode_preview_ticket(token: str) -> dict[str, Any] | None:
+    return _decode(token, "preview")
 
 
 def create_admin_session_token(admin_id: int, csrf: str, hours: int) -> str:

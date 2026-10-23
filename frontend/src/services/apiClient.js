@@ -12,6 +12,14 @@ export function setAuthToken(token) {
   authToken = token;
 }
 
+// Set by usePremiumPreview while a free viewer's 50s preview is running — lets the
+// premium-gated reads (snapshot, history, map forecast) through until it expires server-side.
+let previewTicket = null;
+
+export function setPreviewTicket(ticket) {
+  previewTicket = ticket;
+}
+
 async function request(path, options = {}) {
   let res;
   try {
@@ -23,6 +31,7 @@ async function request(path, options = {}) {
       headers: {
         'Content-Type': 'application/json',
         ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...(previewTicket ? { 'X-Aurora-Preview': previewTicket } : {}),
         ...(options.headers || {}),
       },
       ...options,
@@ -157,6 +166,11 @@ export function getMe() {
  */
 export function getWsTicket() {
   return request('/api/auth/ws-ticket', { method: 'POST' });
+}
+
+/** POST /api/auth/preview-ticket — anonymous; `{ preview_ticket, expires_in }` (seconds). */
+export function getPreviewTicket() {
+  return request('/api/auth/preview-ticket', { method: 'POST' });
 }
 
 export { API_BASE };

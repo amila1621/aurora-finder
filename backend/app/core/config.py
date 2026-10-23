@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_DAYS: int = 30
     SIGNUP_TOKEN_EXPIRE_HOURS: int = 48
+    # Free viewers get premium dashboard data for this long after each page load (a preview ticket,
+    # POST /api/auth/preview-ticket), then the premium widgets lock. 0 disables the preview.
+    PREMIUM_PREVIEW_SECONDS: int = 50
 
     # Stripe — server-side only; passes are one-time purchases, not subscriptions
     STRIPE_SECRET_KEY: str = ""

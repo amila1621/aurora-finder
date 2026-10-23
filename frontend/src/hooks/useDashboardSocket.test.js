@@ -45,3 +45,28 @@ test('still reopens when the token changes', async () => {
   rerender({ token: 'tok', tier: 'premium' });
   await waitFor(() => expect(DashboardSocket).toHaveBeenCalledTimes(2));
 });
+
+test('mints a fresh ticket before reconnecting, since the original one expires after 60s', async () => {
+  let emitStatus;
+  const socket = {
+    onMessage: jest.fn(() => () => {}),
+    onStatusChange: jest.fn((handler) => {
+      emitStatus = handler;
+      return () => {};
+    }),
+    connect: jest.fn(),
+    disconnect: jest.fn(),
+    setToken: jest.fn(),
+  };
+  DashboardSocket.mockImplementation(() => socket);
+  getWsTicket.mockResolvedValueOnce({ ws_ticket: 'first' }).mockResolvedValueOnce({ ws_ticket: 'fresh' });
+
+  renderHook(() => useDashboardSocket('tok', 'premium'));
+  await waitFor(() => expect(socket.connect).toHaveBeenCalledTimes(1));
+  expect(DashboardSocket).toHaveBeenCalledWith('/ws/dashboard', 'first', null);
+
+  emitStatus('closed');
+  await waitFor(() => expect(socket.connect).toHaveBeenCalledTimes(2), { timeout: 3000 });
+  expect(socket.setToken).toHaveBeenCalledWith('fresh');
+  expect(DashboardSocket).toHaveBeenCalledTimes(1); // same socket, new ticket — not a remount
+});

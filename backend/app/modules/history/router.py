@@ -11,13 +11,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
-from app.modules.auth.dependencies import require_entitlement
+from app.modules.auth.dependencies import require_viewing_entitlement
 from app.modules.history import service
 
 router = APIRouter()
 
 
-@router.get("/api/history/range", dependencies=[Depends(require_entitlement)])
+@router.get("/api/history/range", dependencies=[Depends(require_viewing_entitlement)])
 async def get_history_range(
     from_: str | None = Query(default=None, alias="from"),
     to_: str | None = Query(default=None, alias="to"),

@@ -70,14 +70,19 @@ class TestSignupToken:
 
 class TestWsTicket:
     def test_round_trip(self):
-        token = security.create_ws_ticket(3, "viewer@example.com")
+        token = security.create_ws_ticket(3)
         claims = security.decode_ws_ticket(token)
         assert claims is not None
         assert claims["sub"] == "3"
         assert claims["typ"] == "ws_ticket"
 
+    def test_carries_no_email(self):
+        """The ticket is logged as part of the WS URL, so it must not carry PII."""
+        claims = security.decode_ws_ticket(security.create_ws_ticket(3))
+        assert "email" not in claims
+
     def test_expiry_matches_configured_short_window(self):
-        token = security.create_ws_ticket(3, "viewer@example.com")
+        token = security.create_ws_ticket(3)
         claims = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
         lifetime = claims["exp"] - claims["iat"]
         assert lifetime == security.WS_TICKET_EXPIRE_SECONDS
@@ -101,7 +106,7 @@ class TestTokenTypeConfinement:
                 [security.decode_access_token, security.decode_ws_ticket],
             ),
             (
-                lambda: security.create_ws_ticket(1, "a@example.com"),
+                lambda: security.create_ws_ticket(1),
                 security.decode_ws_ticket,
                 [security.decode_access_token, security.decode_signup_token],
             ),

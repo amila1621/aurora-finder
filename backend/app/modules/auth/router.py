@@ -3,6 +3,8 @@
 POST /api/auth/login
 POST /api/auth/set-password
 GET  /api/auth/me
+POST /api/auth/ws-ticket
+POST /api/auth/preview-ticket
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.db import get_session
 from app.modules.auth import security, service
 from app.modules.auth.dependencies import get_current_account
@@ -18,6 +21,7 @@ from app.modules.auth.models import Account
 from app.modules.auth.schemas import (
     LoginRequest,
     MeResponse,
+    PreviewTicketResponse,
     SetPasswordRequest,
     TokenResponse,
     WsTicketResponse,
@@ -78,4 +82,15 @@ async def ws_ticket(account: Account | None = Depends(get_current_account)) -> W
     safe to place in the WS connect URL — see security.py's WS_TICKET docstring."""
     if account is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    return WsTicketResponse(ws_ticket=security.create_ws_ticket(account.id, account.email))
+    return WsTicketResponse(ws_ticket=security.create_ws_ticket(account.id))
+
+
+@router.post("/api/auth/preview-ticket")
+async def preview_ticket() -> PreviewTicketResponse:
+    """A short premium preview for free viewers, minted once per page load — see
+    dependencies.get_viewing_tier for what it unlocks."""
+    if settings.PREMIUM_PREVIEW_SECONDS <= 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    return PreviewTicketResponse(
+        preview_ticket=security.create_preview_ticket(), expires_in=settings.PREMIUM_PREVIEW_SECONDS
+    )

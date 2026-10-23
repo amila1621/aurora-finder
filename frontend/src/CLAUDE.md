@@ -10,7 +10,9 @@
   (one click per visit, so the browser prompt always follows a click). The chat is sent the location being shown
   (`chatLocation`, only once that snapshot has loaded); history and the regional map stay on the default location.
 - `context/AuthContext.js` holds the token and `tier`; `App.js` passes `tier` down as a prop. The core
-  dashboard is public — only individual premium widgets are gated (`<Gated>`).
+  dashboard is public — only individual premium widgets are gated (`<Gated>`). `hooks/usePremiumPreview.js` unlocks
+  them for free viewers for the first 50s of a page load: `App.js` passes the preview-aware `tier` to pages/widgets
+  and the real one to `TierBadge`.
 - `App.js`: desktop (`md+`) renders `DesktopDashboard` (all sections at once); mobile renders one page at a
   time via `MobileBottomNav` state. A shared map link is `?view=map&offset=N`; `App.js` passes the offset to
   both layouts.

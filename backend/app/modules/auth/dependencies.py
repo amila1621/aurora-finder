@@ -10,11 +10,13 @@ meant to gate the whole endpoint (e.g. /api/history/range).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from fastapi import Depends, Header, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
-from app.modules.auth import service
+from app.modules.auth import security, service
 from app.modules.auth.models import Account
 
 
@@ -61,3 +63,34 @@ async def get_current_tier_ws(
 async def require_entitlement(tier: str = Depends(get_current_tier)) -> None:
     if tier != "premium":
         raise HTTPException(status_code=402, detail="A pass is required for this feature")
+
+
+def preview_expiry(raw_ticket: str | None) -> datetime | None:
+    """When a still-valid preview ticket stops counting, or None (absent, invalid or expired)."""
+    claims = security.decode_preview_ticket(raw_ticket) if raw_ticket else None
+    return datetime.fromtimestamp(claims["exp"], UTC) if claims else None
+
+
+async def get_viewing_tier(
+    tier: str = Depends(get_current_tier),
+    x_aurora_preview: str | None = Header(default=None),
+) -> str:
+    """Tier for *viewing* premium data: a live preview ticket counts as premium. Anything that
+    costs money (the AI chat) keeps using `get_current_tier`, so the preview never unlocks it."""
+    if tier != "premium" and preview_expiry(x_aurora_preview) is not None:
+        return "premium"
+    return tier
+
+
+async def require_viewing_entitlement(tier: str = Depends(get_viewing_tier)) -> None:
+    if tier != "premium":
+        raise HTTPException(status_code=402, detail="A pass is required for this feature")
+
+
+async def get_ws_viewer(
+    tier: str = Depends(get_current_tier_ws),
+    preview: str | None = Query(default=None),
+) -> tuple[str, datetime | None]:
+    """The connection's tier plus, for free viewers, when their preview (if any) ends — the WS
+    manager sends premium payloads until then."""
+    return tier, None if tier == "premium" else preview_expiry(preview)

@@ -6,16 +6,29 @@
 const WS_BASE = process.env.REACT_APP_WS_URL || 'ws://localhost:8000';
 
 export default class DashboardSocket {
-  constructor(path = '/ws/dashboard', token = null) {
+  constructor(path = '/ws/dashboard', token = null, preview = null) {
     // Browser WebSocket can't set custom headers, so *something* has to travel as a query
     // param — but `token` here must be a short-lived ws_ticket (see apiClient.getWsTicket),
     // never the real long-lived access token: URLs end up in browser history and
     // proxy/access logs, so a durable bearer credential must never be placed here.
-    this.url = token ? `${WS_BASE}${path}?token=${encodeURIComponent(token)}` : `${WS_BASE}${path}`;
+    // `preview` is a premium preview ticket (see usePremiumPreview) — anonymous and 50s-lived, so
+    // the same URL rule applies.
+    this.path = path;
+    this.preview = preview;
+    this.setToken(token);
     this.ws = null;
     this._messageHandlers = new Set();
     this._statusHandlers = new Set();
     this._manuallyClosed = false;
+  }
+
+  /** Swaps the ticket used by the next connect() — tickets expire after 60s, so reconnects need a fresh one. */
+  setToken(token) {
+    const params = new URLSearchParams();
+    if (token) params.set('token', token);
+    if (this.preview) params.set('preview', this.preview);
+    const query = params.toString();
+    this.url = query ? `${WS_BASE}${this.path}?${query}` : `${WS_BASE}${this.path}`;
   }
 
   /** Opens the connection. Safe to call again after disconnect(). */

@@ -18,11 +18,12 @@ function keyOf(selection) {
  *
  * `data` is only ever the snapshot for the *current* selection (never a previous one's), so callers
  * can tell "still loading this location" (`loading`) from "have it". `token` is re-read on change so
- * the response matches the viewer's tier right after login/purchase.
+ * the response matches the viewer's tier right after login/purchase; `previewTicket` likewise, so a
+ * free viewer's premium preview applies straight away rather than at the next 50s poll.
  *
  * @returns {{ data: object|null, loading: boolean, error: Error|null }}
  */
-export function useLocationSnapshot(selection, token = null) {
+export function useLocationSnapshot(selection, token = null, previewTicket = null) {
   const key = keyOf(selection);
   const [result, setResult] = useState({ key: null, data: null });
   const [error, setError] = useState(null);
@@ -59,7 +60,7 @@ export function useLocationSnapshot(selection, token = null) {
     };
     // `selection` is captured via `key`, which changes exactly when its meaningful parts do.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, token]);
+  }, [key, token, previewTicket]);
 
   const data = key && result.key === key ? result.data : null;
   return { data, loading: Boolean(key) && !data && !error, error };

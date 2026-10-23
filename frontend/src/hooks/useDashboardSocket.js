@@ -8,6 +8,18 @@ const MAX_BACKOFF_MS = 30000;
 // While disconnected, poll REST as a fallback so the UI keeps getting data.
 const FALLBACK_POLL_MS = 15000;
 
+// Couldn't mint a ticket (e.g. token just expired) — returns null so the caller connects
+// anonymously rather than not loading the dashboard at all; the tier badge/REST calls
+// reflect the real (logged-out) state on their own.
+async function mintWsTicket() {
+  try {
+    const result = await getWsTicket();
+    return result.ws_ticket;
+  } catch (err) {
+    return null;
+  }
+}
+
 /**
  * THE single source of live data for the whole dashboard. Opens the
  * dashboard WebSocket on mount, updates state on every message, and
@@ -22,9 +34,11 @@ const FALLBACK_POLL_MS = 15000;
  * @param {string} tier — the account's current tier. The server trims the payload per connection, so a
  *   tier change on the same token (a pass bought or granted while the tab is open) also reopens the
  *   connection; it is otherwise unused here.
+ * @param {string|null} previewTicket — premium preview ticket for a free viewer (see usePremiumPreview). Its
+ *   arrival reopens the connection once; the server stops honouring it when it expires, with no reconnect.
  * @returns {{ data: object|null, connected: boolean, usingFallback: boolean, lastUpdated: Date|null }}
  */
-export function useDashboardSocket(token = null, tier = 'free') {
+export function useDashboardSocket(token = null, tier = 'free', previewTicket = null) {
   const [data, setData] = useState(null);
   const [connected, setConnected] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
@@ -35,6 +49,8 @@ export function useDashboardSocket(token = null, tier = 'free') {
   const backoffRef = useRef(INITIAL_BACKOFF_MS);
   const pollTimerRef = useRef(null);
   const mountedRef = useRef(true);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
 
   const applySnapshot = useCallback((snapshot) => {
     if (!mountedRef.current || !snapshot) return;
@@ -71,10 +87,19 @@ export function useDashboardSocket(token = null, tier = 'free') {
   const scheduleReconnect = useCallback(() => {
     if (reconnectTimerRef.current) return; // already scheduled
     const delay = backoffRef.current;
-    reconnectTimerRef.current = setTimeout(() => {
+    reconnectTimerRef.current = setTimeout(async () => {
       reconnectTimerRef.current = null;
       backoffRef.current = Math.min(backoffRef.current * 2, MAX_BACKOFF_MS);
-      socketRef.current?.connect();
+      const socket = socketRef.current;
+      if (!socket) return;
+      // The ticket the socket was built with has likely expired (60s) — reusing it would
+      // silently reconnect as free tier, so mint a fresh one first.
+      if (tokenRef.current) {
+        const ticket = await mintWsTicket();
+        if (!mountedRef.current || socketRef.current !== socket) return; // torn down meanwhile
+        socket.setToken(ticket);
+      }
+      socket.connect();
     }, delay);
   }, []);
 
@@ -89,20 +114,10 @@ export function useDashboardSocket(token = null, tier = 'free') {
       // The real access token never goes in the WS URL (URLs end up in browser history and
       // proxy/access logs) — exchange it for a 60s single-purpose ticket first. Anonymous
       // (token === null) connections skip this and connect straight through as free tier.
-      let wsTicket = null;
-      if (token) {
-        try {
-          const result = await getWsTicket();
-          wsTicket = result.ws_ticket;
-        } catch (err) {
-          // Couldn't mint a ticket (e.g. token just expired) — connect anonymously rather
-          // than not loading the dashboard at all; the tier badge/REST calls will reflect
-          // the real (logged-out) state on their own.
-        }
-      }
+      const wsTicket = token ? await mintWsTicket() : null;
       if (cancelled) return;
 
-      socket = new DashboardSocket('/ws/dashboard', wsTicket);
+      socket = new DashboardSocket('/ws/dashboard', wsTicket, previewTicket);
       socketRef.current = socket;
 
       unsubscribeMessage = socket.onMessage((snapshot) => {
@@ -123,14 +138,7 @@ export function useDashboardSocket(token = null, tier = 'free') {
         } else if (status === 'closed' || status === 'error') {
           setConnected(false);
           startFallbackPolling();
-          // NOTE: reconnects reuse this same ticket (scheduleReconnect calls
-          // socket.connect() on the already-constructed URL) rather than minting a fresh
-          // one — if the 60s ticket has since expired, the reconnect silently downgrades to
-          // free tier server-side rather than failing. The 15s REST fallback poll above uses
-          // the real Authorization header (not the ticket), so tier-correct data still
-          // arrives via that path during any such gap; the socket catches up on the next
-          // full remount (e.g. token change).
-          scheduleReconnect();
+          scheduleReconnect(); // mints a fresh ticket before reconnecting
         }
       });
 
@@ -156,7 +164,7 @@ export function useDashboardSocket(token = null, tier = 'free') {
     // free payload until a manual refresh. `applySnapshot`/`startFallbackPolling`/
     // `stopFallbackPolling`/`scheduleReconnect` are stable via useCallback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, tier]);
+  }, [token, tier, previewTicket]);
 
   return { data, connected, usingFallback, lastUpdated };
 }

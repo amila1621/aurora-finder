@@ -33,6 +33,8 @@ import TierBadge from './components/ui/TierBadge';
 import AuthButton from './components/ui/AuthButton';
 import Footer from './components/ui/Footer';
 import ConsentBanner from './components/ui/ConsentBanner';
+import PreviewBanner from './components/ui/PreviewBanner';
+import usePremiumPreview from './hooks/usePremiumPreview';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
@@ -73,16 +75,24 @@ function Dashboard() {
   // useState seeds from this prop on mount), so recomputing it each render is harmless.
   const parsedOffset = Number(searchParams.get('offset'));
   const mapInitialOffset = VALID_MAP_OFFSETS.includes(parsedOffset) ? parsedOffset : 0;
-  const { token, tier } = useAuth();
+  const { token, tier: accountTier, initializing } = useAuth();
+  // Free viewers see everything unlocked for the first 50s of a page load, then the premium widgets
+  // lock. `tier` below is what the widgets render for; the header badge keeps the account's real tier.
+  const preview = usePremiumPreview(accountTier, initializing);
+  const tier = preview.active ? 'premium' : accountTier;
   // Single call to the one hook every page/widget consumes — no component
   // fetches anything itself.
-  const { data: defaultSnapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(token, tier);
+  const { data: defaultSnapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(
+    token,
+    accountTier,
+    preview.ticket
+  );
 
   // The tick's location (Rovaniemi) arrives over the socket. Any other location is fetched from
   // /api/dashboard/at; until that first response lands, keep showing what we have, dimmed.
   const places = usePlaces();
   const { selection, locating, error: geoError, selectDefault, selectPlace, selectDevice } = useLocationSelection();
-  const { data: locationSnapshot, loading: locationLoading, error: locationError } = useLocationSnapshot(selection, token);
+  const { data: locationSnapshot, loading: locationLoading, error: locationError } = useLocationSnapshot(selection, token, preview.ticket);
   const snapshot = locationSnapshot || defaultSnapshot;
   // Only send a location to the chat when the dashboard is really showing it — if that lookup failed
   // and Rovaniemi is on screen, the chat should talk about Rovaniemi too.
@@ -144,11 +154,13 @@ function Dashboard() {
           <ConnectionStatus connected={connected} usingFallback={usingFallback} lastUpdated={lastUpdated} />
 
           <div className="flex items-center gap-3 flex-shrink-0 ml-auto">
-            <TierBadge tier={tier} />
+            <TierBadge tier={accountTier} />
             <AuthButton />
           </div>
         </div>
       </header>
+
+      {preview.active && <PreviewBanner secondsLeft={preview.secondsLeft} />}
 
       {locationMessage && (
         <p role="status" className="bg-amber-500/15 border-b border-amber-500/35 text-amber-200 text-xs px-3 py-1.5">

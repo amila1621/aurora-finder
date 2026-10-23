@@ -103,7 +103,7 @@ class TestGetAccountByRawToken:
         try:
             account = await service.get_or_create_account_by_email(session, email, stripe_customer_id=None)
             await session.commit()
-            ticket = security.create_ws_ticket(account.id, account.email)
+            ticket = security.create_ws_ticket(account.id)
 
             assert await service.get_account_by_raw_token(ticket, session) is None
         finally:
@@ -119,7 +119,7 @@ class TestGetAccountByWsTicket:
         try:
             account = await service.get_or_create_account_by_email(session, email, stripe_customer_id=None)
             await session.commit()
-            ticket = security.create_ws_ticket(account.id, account.email)
+            ticket = security.create_ws_ticket(account.id)
 
             resolved = await service.get_account_by_ws_ticket(ticket, session)
             assert resolved is not None

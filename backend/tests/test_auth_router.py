@@ -9,6 +9,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete
 
+from app.core.config import settings
 from app.core.db import async_session_factory, engine
 from app.main import app
 from app.modules.auth import security
@@ -251,3 +252,51 @@ class TestHistoryRangeEntitlementGate:
             assert res.status_code == 200
         finally:
             await _cleanup(session, emails=[email], session_ids=["cs_test_history_premium"])
+
+
+def _expired_preview_ticket() -> str:
+    past = datetime.now(UTC) - timedelta(minutes=5)
+    return security._encode({"typ": "preview", "iat": past, "exp": past + timedelta(seconds=50)})
+
+
+class TestPremiumPreview:
+    """A preview ticket (minted anonymously per page load) unlocks *viewing* premium data until it expires."""
+
+    _range = {"from": "2020-01-01T00:00:00", "to": "2020-01-02T00:00:00"}
+
+    async def test_issues_an_anonymous_ticket(self, http_client):
+        res = await http_client.post("/api/auth/preview-ticket")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["expires_in"] == settings.PREMIUM_PREVIEW_SECONDS
+        assert security.decode_preview_ticket(body["preview_ticket"]) is not None
+
+    async def test_disabled_when_seconds_is_zero(self, http_client, monkeypatch):
+        monkeypatch.setattr(settings, "PREMIUM_PREVIEW_SECONDS", 0)
+        res = await http_client.post("/api/auth/preview-ticket")
+        assert res.status_code == 404
+
+    async def test_live_ticket_passes_the_history_gate(self, session, http_client):
+        ticket = security.create_preview_ticket()
+        res = await http_client.get("/api/history/range", params=self._range, headers={"X-Aurora-Preview": ticket})
+        assert res.status_code == 200
+
+    async def test_expired_ticket_gets_402(self, http_client):
+        res = await http_client.get(
+            "/api/history/range", params=self._range, headers={"X-Aurora-Preview": _expired_preview_ticket()}
+        )
+        assert res.status_code == 402
+
+    async def test_live_ticket_gets_the_premium_snapshot(self, http_client):
+        free = (await http_client.get("/api/dashboard/latest")).json()
+        preview = (
+            await http_client.get("/api/dashboard/latest", headers={"X-Aurora-Preview": security.create_preview_ticket()})
+        ).json()
+        assert free["space_weather"]["kp_forecast"] == []
+        assert preview["space_weather"]["kp_forecast"] != []
+
+    async def test_ticket_is_not_a_bearer_token(self, http_client):
+        res = await http_client.get(
+            "/api/auth/me", headers={"Authorization": f"Bearer {security.create_preview_ticket()}"}
+        )
+        assert res.status_code == 401
