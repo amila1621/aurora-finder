@@ -78,4 +78,4 @@ async def ws_ticket(account: Account | None = Depends(get_current_account)) -> W
     safe to place in the WS connect URL — see security.py's WS_TICKET docstring."""
     if account is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    return WsTicketResponse(ws_ticket=security.create_ws_ticket(account.id, account.email))
+    return WsTicketResponse(ws_ticket=security.create_ws_ticket(account.id))

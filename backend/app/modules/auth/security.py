@@ -100,12 +100,13 @@ def decode_signup_token(token: str) -> dict[str, Any] | None:
     return _decode(token, "signup")
 
 
-def create_ws_ticket(account_id: int, email: str) -> str:
+def create_ws_ticket(account_id: int) -> str:
+    # No email claim: the ticket travels in the WS URL, which access logs record verbatim, and
+    # resolving the connection only needs `sub`.
     now = datetime.now(UTC)
     return _encode(
         {
             "sub": str(account_id),
-            "email": email,
             "typ": "ws_ticket",
             "iat": now,
             "exp": now + timedelta(seconds=WS_TICKET_EXPIRE_SECONDS),

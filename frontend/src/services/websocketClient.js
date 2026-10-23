@@ -11,11 +11,17 @@ export default class DashboardSocket {
     // param — but `token` here must be a short-lived ws_ticket (see apiClient.getWsTicket),
     // never the real long-lived access token: URLs end up in browser history and
     // proxy/access logs, so a durable bearer credential must never be placed here.
-    this.url = token ? `${WS_BASE}${path}?token=${encodeURIComponent(token)}` : `${WS_BASE}${path}`;
+    this.path = path;
+    this.setToken(token);
     this.ws = null;
     this._messageHandlers = new Set();
     this._statusHandlers = new Set();
     this._manuallyClosed = false;
+  }
+
+  /** Swaps the ticket used by the next connect() — tickets expire after 60s, so reconnects need a fresh one. */
+  setToken(token) {
+    this.url = token ? `${WS_BASE}${this.path}?token=${encodeURIComponent(token)}` : `${WS_BASE}${this.path}`;
   }
 
   /** Opens the connection. Safe to call again after disconnect(). */
