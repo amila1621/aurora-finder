@@ -24,6 +24,8 @@ import CreatePasswordPage from './components/pages/CreatePasswordPage';
 import PrivacyPage from './components/pages/PrivacyPage';
 import TermsPage from './components/pages/TermsPage';
 import ContactPage from './components/pages/ContactPage';
+import NorthernLightsPage from './components/pages/NorthernLightsPage';
+import HowItWorksPage from './components/pages/HowItWorksPage';
 
 import LocationPicker from './components/ui/LocationPicker';
 import ConnectionStatus from './components/ui/ConnectionStatus';
@@ -196,6 +198,8 @@ function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/northern-lights" element={<NorthernLightsPage />} />
+        <Route path="/how-it-works" element={<HowItWorksPage />} />
         <Route path="*" element={<Dashboard />} />
       </Routes>
       <ConsentBanner />
