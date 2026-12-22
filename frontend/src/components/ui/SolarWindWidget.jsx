@@ -25,7 +25,7 @@ function SolarWindWidget({ solarWind, xray, flares = [] }) {
         <h3 className="text-sm md:text-base font-bold text-white">Solar Wind &amp; X-ray</h3>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 gap-2 mb-4">
         <div className="bg-slate-800/70 rounded-lg p-3 text-center">
           <div className="text-xl font-bold text-white">{fmtInt(solarWind?.speed, ' km/s')}</div>
           <div className="text-[10px] text-gray-300 mt-0.5">Speed</div>

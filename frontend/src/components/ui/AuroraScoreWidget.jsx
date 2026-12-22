@@ -45,7 +45,7 @@ function AuroraScoreWidget({ aurora, tier = 'free', compact = false }) {
         </span>
       </div>
 
-      <div className="flex items-center gap-5">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-4 2xl:gap-x-5">
         <div className="relative w-28 h-28 flex-shrink-0">
           <svg viewBox="0 0 128 128" className="w-28 h-28 -rotate-90">
             <circle cx="64" cy="64" r={R} fill="none" stroke="currentColor" className="text-slate-700/60" strokeWidth="10" />
@@ -67,12 +67,12 @@ function AuroraScoreWidget({ aurora, tier = 'free', compact = false }) {
         </div>
 
         {!compact && (
-          <div className="flex-1 space-y-1.5 text-xs">
-            <div className="flex justify-between">
+          <div className="flex-1 min-w-[7.5rem] space-y-1.5 text-xs">
+            <div className="flex justify-between gap-2">
               <span className="text-gray-300">Base score</span>
               <span className="font-semibold text-white">{baseScore ?? '--'}</span>
             </div>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center gap-2">
               <span className="text-gray-300 flex items-center gap-1">
                 <Brain className="w-3 h-3" /> AI adjustment
               </span>
@@ -81,18 +81,18 @@ function AuroraScoreWidget({ aurora, tier = 'free', compact = false }) {
                 {aiAdjustment > 0 ? '+' : ''}{aiAdjustment ?? 0}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-gray-300">Confidence</span>
               <span className="font-semibold text-white">{confidence ?? '--'}%</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-300">AI model</span>
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-gray-300 whitespace-nowrap">AI model</span>
               {showAiUpsell ? (
                 <Link
                   to="/pricing"
                   className="inline-flex items-center gap-1 text-purple-300 hover:text-purple-200 transition-colors"
                 >
-                  <Lock className="w-3 h-3" />
+                  <Lock className="w-3 h-3 flex-shrink-0" />
                   <span className="text-[10px] font-semibold">24/7 with Premium</span>
                 </Link>
               ) : (

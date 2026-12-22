@@ -109,7 +109,7 @@ function ChatPanel({ embedded = false, location = null }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about tonight's aurora conditions..."
-          className="flex-1 bg-slate-800/60 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+          className="flex-1 min-w-0 bg-slate-800/60 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           disabled={sending || limitReached}
         />
         <button
