@@ -14,6 +14,7 @@ import time
 from app.core.ai_client import get_ai_client
 from app.core.config import settings
 from app.modules.dashboard.schemas import SolarWind, Weather
+from app.modules.space_weather.bz import describe_bz
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +100,7 @@ A deterministic heuristic already computed a base score of {base_score}/100
 (confidence {confidence}/100) from these inputs:
 - Kp index: {kp}
 - Solar wind speed: {solar_wind.speed} km/s
-- Solar wind Bz: {solar_wind.bz} nT
+- Solar wind Bz: {describe_bz(solar_wind.bz)}
 - Solar wind density: {solar_wind.density} p/cm3
 - Cloud cover: {weather.cloud_cover_pct}%
 

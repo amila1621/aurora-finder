@@ -26,6 +26,7 @@ from app.modules.dashboard.schemas import (
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 10.0
+ACTIVE_SOURCE_MAX_LAG = timedelta(minutes=10)
 
 SOLAR_WIND_MAG_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json"
 SOLAR_WIND_PLASMA_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json"
@@ -41,26 +42,33 @@ async def _get_json(client: httpx.AsyncClient, url: str) -> Any:
     return resp.json()
 
 
-def _dedupe_sorted_by_time(rows: list[dict]) -> list[dict]:
-    """NOAA RTSW feeds list multiple sources per minute, newest first. Keep one
-    (first-seen) reading per time_tag, then sort oldest -> newest so callers can
-    safely treat the last element as the latest reading. Ported from
-    `_dedupe_sorted_by_time` in the old ArcticDashboard Flask backend."""
-    by_time: dict[str, dict] = {}
-    for row in rows:
-        t = row.get("time_tag")
-        if t and t not in by_time:
-            by_time[t] = row
-    return sorted(by_time.values(), key=lambda r: r["time_tag"])
+def _latest_solar_wind_row(rows: list[dict], field: str) -> dict | None:
+    """The newest row with a reading for `field`, from the spacecraft NOAA marks `active`.
+
+    The RTSW feeds mix several spacecraft (SOLAR1, ACE, IMAP...) whose readings differ, sometimes even in
+    the sign of Bz; `active` marks NOAA's official source. Another spacecraft is used only when the active
+    one is more than ACTIVE_SOURCE_MAX_LAG behind the feed."""
+    usable = [r for r in rows if r.get("time_tag") and r.get(field) is not None]
+    if not usable:
+        return None
+    newest = max(usable, key=_row_time)
+    active = max((r for r in usable if r.get("active")), key=_row_time, default=None)
+    if active is not None and _row_time(newest) - _row_time(active) <= ACTIVE_SOURCE_MAX_LAG:
+        return active
+    logger.info("no recent %s from NOAA's active spacecraft, using %s", field, newest.get("source"))
+    return newest
+
+
+def _row_time(row: dict) -> datetime:
+    return datetime.fromisoformat(row["time_tag"])
 
 
 async def fetch_solar_wind_mag(client: httpx.AsyncClient) -> dict | None:
     """Latest GSM Bz/Bt from the real-time solar wind magnetometer feed."""
     try:
-        rows = _dedupe_sorted_by_time(await _get_json(client, SOLAR_WIND_MAG_URL))
-        if not rows:
+        latest = _latest_solar_wind_row(await _get_json(client, SOLAR_WIND_MAG_URL), "bz_gsm")
+        if latest is None:
             return None
-        latest = rows[-1]
         return {"bz": latest.get("bz_gsm"), "bt": latest.get("bt")}
     except Exception as e:
         logger.warning("NOAA solar wind magnetometer fetch failed: %s", e)
@@ -70,10 +78,9 @@ async def fetch_solar_wind_mag(client: httpx.AsyncClient) -> dict | None:
 async def fetch_solar_wind_plasma(client: httpx.AsyncClient) -> dict | None:
     """Latest speed/density/temperature from the real-time solar wind plasma feed."""
     try:
-        rows = _dedupe_sorted_by_time(await _get_json(client, SOLAR_WIND_PLASMA_URL))
-        if not rows:
+        latest = _latest_solar_wind_row(await _get_json(client, SOLAR_WIND_PLASMA_URL), "proton_speed")
+        if latest is None:
             return None
-        latest = rows[-1]
         return {
             "speed": latest.get("proton_speed"),
             "density": latest.get("proton_density"),

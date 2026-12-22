@@ -9,6 +9,7 @@ server-side, with the key held only in the backend.
 import logging
 
 from app.core.ai_client import get_ai_client
+from app.modules.space_weather.bz import describe_bz
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ def _build_system_prompt(snapshot: dict | None) -> str:
 Current conditions in {_describe_location(location)}:
 - Aurora score: {aurora.get("score")}/100 (confidence {aurora.get("confidence")}/100)
 - Kp index: {kp}
-- Solar wind: speed {solar_wind.get("speed")} km/s, Bz {solar_wind.get("bz")} nT, density {solar_wind.get("density")} p/cm3
+- Solar wind: speed {solar_wind.get("speed")} km/s, Bz {describe_bz(solar_wind.get("bz"))}, density {solar_wind.get("density")} p/cm3
 - Cloud cover: {weather.get("cloud_cover_pct")}%
 - Temperature: {weather.get("temperature_c")}°C (feels like {weather.get("feels_like_c")}°C)
 - Wind: {weather.get("wind_speed_kmh")} km/h
