@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,7 +32,7 @@ class Settings(BaseSettings):
 
     # Scheduler / history
     SNAPSHOT_INTERVAL_SECONDS: int = 50
-    HISTORY_RAW_RETENTION_DAYS: int = 7
+    HISTORY_RAW_RETENTION_DAYS: int = Field(default=7, ge=1)
 
     # Default location (Rovaniemi, Finland)
     DEFAULT_LAT: float = 66.5

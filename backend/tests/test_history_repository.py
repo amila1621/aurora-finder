@@ -16,6 +16,7 @@ from app.core.db import async_session_factory, engine
 from app.modules.dashboard.fixture import build_fixture_snapshot
 from app.modules.dashboard.schemas import WebcamObservation
 from app.modules.history import repository
+from app.modules.history.cleanup import clean_up_history
 from app.modules.history.models import Snapshot, SnapshotHourly, WebcamObservationRow
 
 pytestmark = pytest.mark.asyncio
@@ -66,22 +67,80 @@ async def test_insert_snapshot_and_query_range_round_trip(session):
         await session.commit()
 
 
-async def test_prune_raw_older_than_deletes_backdated_rows(session):
-    snapshot = build_fixture_snapshot()
-    backdated_at = datetime.now(UTC) - timedelta(days=30)
-    snapshot = snapshot.model_copy(update={"generated_at": backdated_at})
+async def _insert_at(session, *times: datetime, **weather) -> None:
+    base = build_fixture_snapshot()
+    for t in times:
+        update = {"generated_at": t, "weather": base.weather.model_copy(update=weather)}
+        await repository.insert_snapshot(session, base.model_copy(update=update))
 
-    await repository.insert_snapshot(session, snapshot)
+
+async def _delete_between(session, start: datetime, end: datetime) -> None:
+    for table in (Snapshot, SnapshotHourly):
+        await session.execute(delete(table).where(table.captured_at >= start, table.captured_at < end))
+    await session.commit()
+
+
+async def _raw_times(session, start: datetime, end: datetime) -> list[datetime]:
+    stmt = select(Snapshot.captured_at).where(Snapshot.captured_at >= start, Snapshot.captured_at < end)
+    return sorted((await session.execute(stmt)).scalars())
+
+
+async def test_prune_deletes_only_old_rows_that_were_rolled_up(session):
+    start = datetime(2020, 2, 1, 0, 0, tzinfo=UTC)
+    end = start + timedelta(hours=2)
+    rolled_up = [start + timedelta(minutes=m) for m in (0, 20, 59)]
+    not_rolled_up = start + timedelta(minutes=60)
     try:
-        deleted_count = await repository.prune_raw_older_than(session, days=7)
-        assert deleted_count >= 1
+        await _insert_at(session, *rolled_up, not_rolled_up)
+        await repository.rollup_hour(session, start)
 
-        result = await session.execute(select(Snapshot).where(Snapshot.captured_at == backdated_at))
-        assert result.scalar_one_or_none() is None
+        # Smaller than the backlog, so it takes more than one batch.
+        assert await repository.prune_raw_older_than(session, days=7, batch_size=2) >= 3
+        assert await _raw_times(session, start, end) == [not_rolled_up]
     finally:
-        # Best-effort cleanup in case the assertion above failed before pruning ran.
-        await session.execute(delete(Snapshot).where(Snapshot.captured_at == backdated_at))
-        await session.commit()
+        await _delete_between(session, start, end)
+
+
+async def test_hours_to_roll_up_skips_done_and_unfinished_hours(session):
+    start = datetime(2020, 3, 1, 0, 0, tzinfo=UTC)
+    end = start + timedelta(hours=3)
+    try:
+        await _insert_at(session, *(start + timedelta(hours=h, minutes=30) for h in range(3)))
+        await repository.rollup_hour(session, start)
+
+        hours = await repository.hours_to_roll_up(session, before=start + timedelta(hours=2, minutes=50))
+        assert [h for h in hours if h >= start] == [start + timedelta(hours=1)]
+    finally:
+        await _delete_between(session, start, end)
+
+
+async def test_cleanup_rolls_up_then_prunes_and_can_run_twice(session):
+    start = datetime(2020, 4, 1, 0, 0, tzinfo=UTC)
+    end = start + timedelta(hours=1)
+    try:
+        await _insert_at(session, start, start + timedelta(minutes=30))
+        await clean_up_history()
+        await clean_up_history()
+
+        assert await _raw_times(session, start, end) == []
+        rows = await repository.query_range(session, start, end)
+        assert [(r["captured_at"], r["raw"]["sample_count"]) for r in rows] == [(start, 2)]
+    finally:
+        await _delete_between(session, start, end)
+
+
+@pytest.mark.parametrize(("directions", "expected"), [((350, 10), 0), ((340, 350), 345), ((80, 100), 90)])
+async def test_rollup_averages_wind_direction_around_the_compass(session, directions, expected):
+    start = datetime(2020, 5, 1, 0, 0, tzinfo=UTC)
+    end = start + timedelta(hours=1)
+    try:
+        for i, degrees in enumerate(directions):
+            await _insert_at(session, start + timedelta(minutes=i), wind_direction_deg=degrees)
+        await repository.rollup_hour(session, start)
+        (row,) = await repository.query_range(session, start, end)
+        assert row["wind_direction_deg"] == expected
+    finally:
+        await _delete_between(session, start, end)
 
 
 async def test_rollup_hour_averages_numeric_columns(session):
