@@ -10,9 +10,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // The `/api/history/range` shape isn't finalized yet — defensively pull the
 // fields we need whether the backend sends flattened columns or the raw
 // nested DashboardSnapshot per row (see docs/AGENT_CONTRACTS.md §3).
-function normalizeRow(row) {
+export function normalizeRow(row) {
   const time = row.captured_at ?? row.generated_at ?? row.time_tag ?? null;
-  const kp = row.kp ?? row.kp_value ?? row.space_weather?.kp?.value ?? null;
+  const kp = row.kp_index ?? row.kp ?? row.kp_value ?? row.space_weather?.kp?.value ?? null;
   const score = row.aurora_score ?? row.score ?? row.aurora?.score ?? null;
   const cloudCover = row.cloud_cover_pct ?? row.weather?.cloud_cover_pct ?? null;
   return { time, kp, score, cloudCover };
@@ -64,7 +64,7 @@ function HistoricalPage({ tier }) {
           {!loading && !error && rows.length > 0 && (
             <div style={{ width: '100%', height: 320 }}>
               <ResponsiveContainer>
-                <LineChart data={rows} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
+                <LineChart data={rows} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#475569" vertical={false} />
                   <XAxis
                     dataKey="time"
@@ -73,14 +73,16 @@ function HistoricalPage({ tier }) {
                     axisLine={{ stroke: '#475569' }}
                     tickLine={false}
                   />
-                  <YAxis tick={{ fill: '#cbd5e1', fontSize: 10 }} axisLine={false} tickLine={false} width={30} />
+                  <YAxis yAxisId="score" domain={[0, 100]} tick={{ fill: '#4ade80', fontSize: 10 }} axisLine={false} tickLine={false} width={40} />
+                  {/* Kp runs 0-9, so on the score's axis it would be a flat line at the bottom. */}
+                  <YAxis yAxisId="kp" orientation="right" domain={[0, 9]} ticks={[0, 3, 6, 9]} tick={{ fill: '#c4b5fd', fontSize: 10 }} axisLine={false} tickLine={false} width={24} />
                   <Tooltip
                     contentStyle={{ background: 'rgba(15,23,42,0.97)', border: '1px solid #818cf8', borderRadius: 8, fontSize: 12 }}
                     labelFormatter={(t) => formatDayTime(t)}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line type="monotone" dataKey="kp" name="Kp index" stroke="#c4b5fd" strokeWidth={2.5} dot={false} />
-                  <Line type="monotone" dataKey="score" name="Aurora score" stroke="#4ade80" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" yAxisId="kp" dataKey="kp" name="Kp index (right axis)" stroke="#c4b5fd" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" yAxisId="score" dataKey="score" name="Aurora score" stroke="#4ade80" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
