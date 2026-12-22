@@ -1,31 +1,23 @@
 import { Link } from 'react-router-dom';
 
+const LINKS = [
+  ['/northern-lights', 'Northern lights: stories and science'],
+  ['/how-it-works', 'How our aurora forecast works'],
+  ['/pricing', 'Passes'],
+  ['/privacy', 'Privacy'],
+  ['/terms', 'Terms'],
+  ['/contact', 'Contact'],
+];
+
 function Footer() {
   return (
-    <footer className="px-4 py-4 text-center text-xs text-gray-500 border-t border-slate-800/80 mt-6">
-      <p className="mb-2">
-        <Link to="/northern-lights" className="hover:text-gray-300 underline">
-          Northern lights: stories &amp; science
+    <footer className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 px-4 py-6 text-sm text-mute md:px-8">
+      {LINKS.map(([to, label]) => (
+        <Link key={to} to={to} className="inline-flex min-h-[40px] items-center underline underline-offset-2 hover:text-ink">
+          {label}
         </Link>
-        <span className="mx-2">&middot;</span>
-        <Link to="/how-it-works" className="hover:text-gray-300 underline">
-          How our aurora forecast works
-        </Link>
-      </p>
-      <p>
-        <Link to="/privacy" className="hover:text-gray-300 underline">
-          Privacy
-        </Link>
-        <span className="mx-2">&middot;</span>
-        <Link to="/terms" className="hover:text-gray-300 underline">
-          Terms
-        </Link>
-        <span className="mx-2">&middot;</span>
-        <Link to="/contact" className="hover:text-gray-300 underline">
-          Contact
-        </Link>
-      </p>
-      <p className="mt-1">&copy; {new Date().getFullYear()} Aurora Finder</p>
+      ))}
+      <p>&copy; {new Date().getFullYear()} Aurora Finder</p>
     </footer>
   );
 }

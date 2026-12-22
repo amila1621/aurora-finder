@@ -5,33 +5,32 @@ import Footer from './Footer';
 // Shared shell for the long-form, indexable pages (/northern-lights, /how-it-works): one <h1>,
 // a visible breadcrumb that mirrors the BreadcrumbList JSON-LD, and semantic <article>/<section>s.
 
-export function ContentPage({ icon: Icon, eyebrow, title, intro, breadcrumb, children }) {
+export function ContentPage({ eyebrow, title, intro, breadcrumb, children }) {
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-ground px-4 py-10">
       <article className="max-w-3xl mx-auto space-y-8">
-        <nav aria-label="Breadcrumb" className="text-xs text-gray-500">
-          <Link to="/" className="hover:text-gray-300">
+        <nav aria-label="Breadcrumb" className="text-sm text-mute">
+          <Link to="/" className="hover:text-ink">
             Aurora Finder
           </Link>
           <span className="mx-2">/</span>
-          <span className="text-gray-400">{breadcrumb}</span>
+          <span className="text-mute">{breadcrumb}</span>
         </nav>
 
         <header className="text-center space-y-3">
           {eyebrow && (
-            <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-300">
-              {Icon && <Icon className="w-4 h-4" aria-hidden="true" />}
+            <p className="flex items-center justify-center gap-2 text-sm font-semibold text-mute">
               {eyebrow}
             </p>
           )}
-          <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight">{title}</h1>
-          {intro && <p className="text-base text-gray-300 max-w-2xl mx-auto">{intro}</p>}
+          <h1 className="text-3xl md:text-4xl font-bold text-ink leading-tight">{title}</h1>
+          {intro && <p className="text-base text-ink/90 max-w-2xl mx-auto">{intro}</p>}
         </header>
 
         {children}
 
-        <p className="text-xs text-center">
-          <Link to="/" className="text-gray-500 hover:text-gray-400">
+        <p className="text-sm text-center">
+          <Link to="/" className="text-mute hover:text-ink">
             &larr; Back to the live aurora dashboard
           </Link>
         </p>
@@ -43,32 +42,32 @@ export function ContentPage({ icon: Icon, eyebrow, title, intro, breadcrumb, chi
 
 export function ContentSection({ id, title, kicker, children }) {
   return (
-    <section id={id} aria-labelledby={id && `${id}-title`} className="bg-slate-900/70 border border-slate-700 rounded-2xl p-6 space-y-4">
-      {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-purple-300">{kicker}</p>}
-      <h2 id={id && `${id}-title`} className="text-xl font-bold text-white">
+    <section id={id} aria-labelledby={id && `${id}-title`} className="bg-card border border-line rounded-[10px] p-6 space-y-4">
+      {kicker && <p className="text-sm font-semibold text-mute">{kicker}</p>}
+      <h2 id={id && `${id}-title`} className="text-xl font-bold text-ink">
         {title}
       </h2>
-      <div className="text-sm md:text-base text-gray-300 space-y-3 leading-relaxed">{children}</div>
+      <div className="text-sm md:text-base text-ink/90 space-y-3 leading-relaxed">{children}</div>
     </section>
   );
 }
 
 export function SubHeading({ children }) {
-  return <h3 className="text-base font-semibold text-gray-100 pt-2">{children}</h3>;
+  return <h3 className="text-base font-semibold text-ink/90 pt-2">{children}</h3>;
 }
 
 export function Faq({ items }) {
   return (
-    <div className="divide-y divide-slate-700">
+    <div className="divide-y divide-line">
       {items.map(({ q, a }) => (
         <details key={q} className="group py-3">
-          <summary className="cursor-pointer list-none flex justify-between gap-4 font-semibold text-gray-100">
+          <summary className="cursor-pointer list-none flex justify-between gap-4 font-semibold text-ink/90">
             <h3 className="text-base">{q}</h3>
-            <span className="text-purple-300 group-open:rotate-45 transition-transform" aria-hidden="true">
+            <span className="text-mute group-open:rotate-45 transition-transform" aria-hidden="true">
               +
             </span>
           </summary>
-          <p className="pt-2 text-gray-300">{a}</p>
+          <p className="pt-2 text-ink/90">{a}</p>
         </details>
       ))}
     </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Activity, LogIn, Loader2 } from 'lucide-react';
+import { LogIn, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Footer from '../ui/Footer';
 
@@ -27,19 +27,18 @@ function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4">
-      <div className="w-full max-w-sm bg-slate-900/80 backdrop-blur-md border border-purple-500/35 rounded-2xl p-6 space-y-5">
+    <div className="min-h-screen bg-ground flex flex-col items-center justify-center px-4">
+      <div className="w-full max-w-sm bg-card border border-line rounded-[10px] p-6 space-y-5">
         <div className="flex items-center justify-center gap-2">
-          <Activity className="w-6 h-6 text-green-400" />
-          <span className="text-lg font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent">
+          <span className="text-lg font-bold text-ink">
             Aurora Finder
           </span>
         </div>
-        <h1 className="text-xl font-bold text-white text-center">Log in</h1>
+        <h1 className="text-xl font-bold text-ink text-center">Log in</h1>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs text-gray-300 mb-1" htmlFor="login-email">
+            <label className="block text-sm text-ink/90 mb-1" htmlFor="login-email">
               Email
             </label>
             <input
@@ -49,11 +48,11 @@ function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
+              className="w-full bg-ground border border-line rounded-lg px-3 py-2 text-sm text-ink "
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-300 mb-1" htmlFor="login-password">
+            <label className="block text-sm text-ink/90 mb-1" htmlFor="login-password">
               Password
             </label>
             <input
@@ -63,30 +62,30 @@ function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
+              className="w-full bg-ground border border-line rounded-lg px-3 py-2 text-sm text-ink "
             />
           </div>
 
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p className="text-sm text-poor">{error}</p>}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-60 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
+            className="w-full flex items-center justify-center gap-2 bg-ink hover:bg-white disabled:opacity-60 text-ground text-sm font-semibold rounded-lg py-2.5 transition-colors"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
             Log in
           </button>
         </form>
 
-        <p className="text-xs text-gray-400 text-center">
+        <p className="text-sm text-mute text-center">
           No pass yet?{' '}
-          <Link to="/pricing" className="text-purple-300 hover:text-purple-200 underline">
+          <Link to="/pricing" className="text-ink hover:text-ink underline">
             See passes
           </Link>
         </p>
-        <p className="text-xs text-center">
-          <Link to="/" className="text-gray-500 hover:text-gray-400">
+        <p className="text-sm text-center">
+          <Link to="/" className="text-mute hover:text-ink">
             &larr; Back to dashboard
           </Link>
         </p>

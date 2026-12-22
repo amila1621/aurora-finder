@@ -92,11 +92,11 @@ describe('the password form', () => {
 
     await userEvent.type(field, 'short');
     expect(submit).toBeDisabled();
-    expect(screen.getByText(/at least 8 characters/i).closest('li')).toHaveClass('text-gray-400');
+    expect(screen.getByText(/at least 8 characters/i).closest('li')).toHaveClass('text-mute');
     expect(screen.getByText('Weak')).toBeInTheDocument();
 
     await userEvent.type(field, 'enough1');
-    expect(screen.getByText(/at least 8 characters/i).closest('li')).toHaveClass('text-green-400');
+    expect(screen.getByText(/at least 8 characters/i).closest('li')).toHaveClass('text-good');
     expect(submit).toBeEnabled();
   });
 

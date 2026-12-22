@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, useSearchParams } from 'react-router-dom';
-import { Activity } from 'lucide-react';
 
 import { useAuth } from './context/AuthContext';
 import { useDashboardSocket } from './hooks/useDashboardSocket';
@@ -9,10 +8,7 @@ import { useLocationSnapshot } from './hooks/useLocationSnapshot';
 import { usePlaces } from './hooks/usePlaces';
 
 import HomePage from './components/pages/HomePage';
-import AuroraPage from './components/pages/AuroraPage';
 import WeatherPage from './components/pages/WeatherPage';
-import CloudMoonPage from './components/pages/CloudMoonPage';
-import SatellitePage from './components/pages/SatellitePage';
 import HistoricalPage from './components/pages/HistoricalPage';
 import WebcamsPage from './components/pages/WebcamsPage';
 import AIAssistantPage from './components/pages/AIAssistantPage';
@@ -27,6 +23,7 @@ import ContactPage from './components/pages/ContactPage';
 import NorthernLightsPage from './components/pages/NorthernLightsPage';
 import HowItWorksPage from './components/pages/HowItWorksPage';
 
+import TonightHero from './components/ui/TonightHero';
 import LocationPicker from './components/ui/LocationPicker';
 import ConnectionStatus from './components/ui/ConnectionStatus';
 import MobileBottomNav from './components/ui/MobileBottomNav';
@@ -41,28 +38,27 @@ import usePremiumPreview from './hooks/usePremiumPreview';
 
 const VALID_MAP_OFFSETS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
-function renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation) {
+// Phones show one page at a time (MobileBottomNav); 'historical' is the one page tablets and desktops use too.
+function renderPage(currentPage, { snapshot, tier, metered, mapInitialOffset, chatLocation, onOpenHistory }) {
   switch (currentPage) {
-    case 'home':
-      return <HomePage snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />;
-    case 'aurora':
-      return <AuroraPage snapshot={snapshot} tier={tier} />;
     case 'weather':
-      return <WeatherPage snapshot={snapshot} />;
-    case 'clouds':
-      return <CloudMoonPage snapshot={snapshot} />;
-    case 'satellite':
-      return <SatellitePage />;
-    case 'historical':
-      return <HistoricalPage tier={tier} />;
+      return <WeatherPage snapshot={snapshot} tier={tier} />;
     case 'webcams':
       return <WebcamsPage snapshot={snapshot} />;
     case 'map':
-      return <AuroraMapPage tier={tier} initialOffset={mapInitialOffset} />;
+      return <AuroraMapPage tier={tier} initialOffset={mapInitialOffset} city={snapshot.location?.city} />;
     case 'ai':
-      return <AIAssistantPage chatLocation={chatLocation} />;
+      return <AIAssistantPage chatLocation={chatLocation} metered={metered} />;
     default:
-      return <HomePage snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} />;
+      return (
+        <HomePage
+          snapshot={snapshot}
+          tier={tier}
+          mapInitialOffset={mapInitialOffset}
+          isDefaultPlace={chatLocation === null}
+          onOpenHistory={onOpenHistory}
+        />
+      );
   }
 }
 
@@ -85,7 +81,7 @@ function Dashboard() {
   const tier = preview.active ? 'premium' : accountTier;
   // Single call to the one hook every page/widget consumes — no component
   // fetches anything itself.
-  const { data: defaultSnapshot, connected, usingFallback, lastUpdated } = useDashboardSocket(
+  const { data: defaultSnapshot, connected, usingFallback } = useDashboardSocket(
     token,
     accountTier,
     preview.ticket
@@ -120,27 +116,26 @@ function Dashboard() {
         ? "Couldn't refresh this location just now — showing the last update."
         : null);
 
+  const openPage = (page) => {
+    setCurrentPage(page);
+    window.scrollTo(0, 0);
+  };
+  const pageProps = {
+    snapshot,
+    tier,
+    // The preview doesn't lift the chat limit, so this follows the account and not `tier`.
+    metered: accountTier !== 'premium',
+    mapInitialOffset,
+    chatLocation,
+    onOpenHistory: () => openPage('historical'),
+  };
+
   return (
-    <div className="bg-slate-950 text-white flex flex-col min-h-screen">
-      <header className="bg-slate-900/75 backdrop-blur-md border-b border-purple-500/35 flex-shrink-0 relative z-[9999]">
-        {/* Phones: the controls row below is too tight for a wordmark, so branding gets its own row. */}
-        <div className="sm:hidden flex items-center gap-2 px-3 pt-2">
-          <img src={`${process.env.PUBLIC_URL}/logo192.png`} alt="" className="w-7 h-7 rounded-lg" />
-          <span className="text-base font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap">
-            Aurora Finder
-          </span>
-          <span className="ml-auto text-[11px] text-gray-400 whitespace-nowrap">Live aurora forecast</span>
-        </div>
-
-        <div className="flex items-center gap-3 px-3 py-2">
-          <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
-            <Activity className="w-5 h-5 text-green-400" />
-            <span className="text-sm font-bold bg-gradient-to-r from-green-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap">
-              Aurora Finder
-            </span>
-          </div>
-
-          <div className="flex-1 min-w-0 max-w-[220px] sm:max-w-xs">
+    <div className="flex min-h-screen flex-col bg-ground text-ink">
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 md:gap-x-5 md:px-8">
+          <span className="whitespace-nowrap text-[17px] font-extrabold sm:text-xl">Aurora Finder</span>
+          <div className="ml-auto min-w-0 max-w-[180px] flex-1 sm:ml-0 sm:max-w-[220px]">
             <LocationPicker
               places={places}
               selection={selection}
@@ -153,10 +148,10 @@ function Dashboard() {
               onSelectDevice={selectDevice}
             />
           </div>
-
-          <ConnectionStatus connected={connected} usingFallback={usingFallback} lastUpdated={lastUpdated} />
-
-          <div className="flex items-center gap-3 flex-shrink-0 ml-auto">
+          <div className="order-last sm:order-none">
+            <ConnectionStatus connected={connected} usingFallback={usingFallback} updatedAt={snapshot.generated_at} />
+          </div>
+          <div className="flex items-center gap-4 sm:ml-auto">
             <TierBadge tier={accountTier} />
             <AuthButton />
           </div>
@@ -167,22 +162,30 @@ function Dashboard() {
       <UpcomingPassNotice />
 
       {locationMessage && (
-        <p role="status" className="bg-amber-500/15 border-b border-amber-500/35 text-amber-200 text-xs px-3 py-1.5">
+        <p role="status" className="border-b border-line bg-card px-4 py-2 text-sm">
           {locationMessage}
         </p>
       )}
 
-      <main className={`flex-1 overflow-auto pb-20 md:pb-1 transition-opacity ${locationLoading ? 'opacity-50' : ''}`}>
-        <div className="hidden md:block">
-          <DesktopDashboard snapshot={snapshot} tier={tier} mapInitialOffset={mapInitialOffset} chatLocation={chatLocation} />
-        </div>
-        <div className="md:hidden">
-          {renderPage(currentPage, snapshot, tier, mapInitialOffset, chatLocation)}
-        </div>
+      <main className={`flex-1 pb-20 transition-opacity md:pb-0 ${locationLoading ? 'opacity-50' : ''}`}>
+        {currentPage === 'historical' ? (
+          <HistoricalPage tier={tier} onBack={() => openPage('home')} />
+        ) : (
+          <>
+            {/* Rendered once for both layouts, so the photo isn't downloaded twice. */}
+            <div className={currentPage === 'home' ? '' : 'hidden md:block'}>
+              <TonightHero snapshot={snapshot} tier={tier} />
+            </div>
+            <div className="hidden md:block">
+              <DesktopDashboard {...pageProps} />
+            </div>
+            <div className="md:hidden">{renderPage(currentPage, pageProps)}</div>
+          </>
+        )}
         <Footer />
       </main>
 
-      <MobileBottomNav currentPage={currentPage} onNavigate={setCurrentPage} tier={tier} />
+      <MobileBottomNav currentPage={currentPage} onNavigate={openPage} />
     </div>
   );
 }

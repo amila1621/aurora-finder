@@ -2,10 +2,10 @@ import React from 'react';
 import { AlertCircle, Check, Circle } from 'lucide-react';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, checkPassword, passwordStrength } from '../../utils/password';
 
-const SEGMENT_TONES = ['', 'bg-red-400', 'bg-yellow-400', 'bg-lime-400', 'bg-green-400'];
+const SEGMENT_TONES = ['', 'bg-poor', 'bg-fair', 'bg-good', 'bg-good'];
 
 function Rule({ state, children }) {
-  const tone = state === 'ok' ? 'text-green-400' : state === 'bad' ? 'text-red-400' : 'text-gray-400';
+  const tone = state === 'ok' ? 'text-good' : state === 'bad' ? 'text-poor' : 'text-mute';
   const Icon = state === 'ok' ? Check : state === 'bad' ? AlertCircle : Circle;
   return (
     <li className={`flex items-center gap-1.5 ${tone}`}>
@@ -24,7 +24,7 @@ function PasswordChecklist({ password, id }) {
   const { score, label } = passwordStrength(password);
 
   return (
-    <div id={id} className="space-y-2 text-xs">
+    <div id={id} className="space-y-2 text-sm">
       <ul className="space-y-1">
         <Rule state={longEnough ? 'ok' : 'idle'}>At least {PASSWORD_MIN_LENGTH} characters</Rule>
         <Rule state={shortEnough ? (password ? 'ok' : 'idle') : 'bad'}>
@@ -38,11 +38,11 @@ function PasswordChecklist({ password, id }) {
             {[1, 2, 3, 4].map((segment) => (
               <span
                 key={segment}
-                className={`h-1.5 flex-1 rounded-full ${segment <= score ? SEGMENT_TONES[score] : 'bg-slate-700'}`}
+                className={`h-1.5 flex-1 rounded-full ${segment <= score ? SEGMENT_TONES[score] : 'bg-ground'}`}
               />
             ))}
           </div>
-          <span className="text-gray-300 w-16 text-right">{label}</span>
+          <span className="text-ink/90 w-16 text-right">{label}</span>
         </div>
       )}
     </div>

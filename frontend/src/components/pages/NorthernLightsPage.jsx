@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
 import usePageMeta, { SITE_URL } from '../../hooks/usePageMeta';
 import { ContentPage, ContentSection, SubHeading, Faq, faqJsonLd, breadcrumbJsonLd } from '../ui/ContentPage';
 
@@ -72,13 +71,12 @@ function NorthernLightsPage() {
 
   return (
     <ContentPage
-      icon={Sparkles}
       eyebrow="Aurora borealis · Stories & science"
       breadcrumb="Northern Lights"
       title="Northern Lights: the stories and the science of the aurora"
       intro="Long before anyone measured the solar wind, people under the Arctic sky gave the aurora a name, a voice and a temper. Here is the aurora borealis twice over: as legend, and as physics."
     >
-      <nav aria-label="On this page" className="flex flex-wrap justify-center gap-2 text-xs">
+      <nav aria-label="On this page" className="flex flex-wrap justify-center gap-2 text-sm">
         {[
           ['#legends', 'Legends'],
           ['#science', 'Science'],
@@ -86,7 +84,7 @@ function NorthernLightsPage() {
           ['#seeing', 'When to see it'],
           ['#faq', 'FAQ'],
         ].map(([href, label]) => (
-          <a key={href} href={href} className="rounded-full border border-slate-700 px-3 py-1 text-gray-300 hover:border-purple-400 hover:text-white">
+          <a key={href} href={href} className="rounded-full border border-line px-3 py-1 text-ink/90 hover:border-field hover:text-ink">
             {label}
           </a>
         ))}
@@ -184,16 +182,16 @@ function NorthernLightsPage() {
       <ContentSection id="colours" title="What the colours of the northern lights mean">
         <ul className="grid sm:grid-cols-2 gap-3">
           {COLOURS.map(({ swatch, name, detail }) => (
-            <li key={name} className="flex gap-3 rounded-xl bg-slate-950/60 p-3">
+            <li key={name} className="flex gap-3 rounded-[10px] bg-ground p-3">
               <span className={`mt-1 h-3 w-3 flex-none rounded-full ${swatch}`} aria-hidden="true" />
               <span>
-                <strong className="text-gray-100">{name}</strong>
-                <span className="block text-gray-400 text-sm">{detail}</span>
+                <strong className="text-ink/90">{name}</strong>
+                <span className="block text-mute text-sm">{detail}</span>
               </span>
             </li>
           ))}
         </ul>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-mute">
           Cameras often show stronger colours than your eyes do: our night vision is poor at colour, so a
           faint aurora can look grey-white until it brightens.
         </p>
@@ -202,34 +200,34 @@ function NorthernLightsPage() {
       <ContentSection id="seeing" title="When and where to see the northern lights in Finland">
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong className="text-gray-100">Season:</strong> late August to early April, whenever the
+            <strong className="text-ink/90">Season:</strong> late August to early April, whenever the
             sky is properly dark. The midnight sun hides the aurora in summer.
           </li>
           <li>
-            <strong className="text-gray-100">Time of night:</strong> often 21:00–02:00, around magnetic
+            <strong className="text-ink/90">Time of night:</strong> often 21:00–02:00, around magnetic
             midnight, though strong displays can start at dusk.
           </li>
           <li>
-            <strong className="text-gray-100">Clear skies first:</strong> clouds are the most common
+            <strong className="text-ink/90">Clear skies first:</strong> clouds are the most common
             reason for a missed aurora. A modest Kp under a clear sky beats a storm under cloud.
           </li>
           <li>
-            <strong className="text-gray-100">Get away from light:</strong> a short drive out of
+            <strong className="text-ink/90">Get away from light:</strong> a short drive out of
             Rovaniemi, to a lake shore or a fell top with an open northern horizon, makes a big difference.
           </li>
           <li>
-            <strong className="text-gray-100">Be patient:</strong> the aurora comes in waves. A quiet
+            <strong className="text-ink/90">Be patient:</strong> the aurora comes in waves. A quiet
             arc can explode into dancing curtains within minutes, then fade again.
           </li>
         </ul>
         <p>
           That is what Aurora Finder does for you, live. The{' '}
-          <Link to="/" className="text-purple-300 hover:text-purple-200 underline">
+          <Link to="/" className="text-ink hover:text-ink underline">
             aurora forecast dashboard
           </Link>{' '}
           combines the Kp index, solar wind, cloud cover and darkness into one score for Rovaniemi and
           towns across Lapland.{' '}
-          <Link to="/how-it-works" className="text-purple-300 hover:text-purple-200 underline">
+          <Link to="/how-it-works" className="text-ink hover:text-ink underline">
             See how our aurora forecast works
           </Link>
           .

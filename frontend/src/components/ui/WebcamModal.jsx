@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, X, Zap } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import useRefreshingSrc from '../../hooks/useRefreshingSrc';
 
 // Above Leaflet's panes and controls (up to z-index 1000).
@@ -10,7 +10,7 @@ function Detection({ webcam }) {
   const unreachable = webcam.aurora_probability === null || webcam.aurora_probability === undefined;
   if (unreachable) {
     return (
-      <p className="text-xs text-orange-300/80">
+      <p className="text-sm text-mute">
         No detection right now: the sky is still bright at this camera, or the feed is offline. Detection only runs
         after dark.
       </p>
@@ -18,19 +18,19 @@ function Detection({ webcam }) {
   }
 
   const pct = Math.round(webcam.aurora_probability * 100);
-  const tone = pct >= 60 ? 'bg-green-400' : pct >= 30 ? 'bg-yellow-400' : 'bg-slate-500';
+  const tone = pct >= 60 ? 'bg-good' : pct >= 30 ? 'bg-fair' : 'bg-off';
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm">
-        <span className="text-gray-300">Aurora probability</span>
-        <span className="font-bold text-white">{pct}%</span>
+        <span className="text-ink/90">Aurora probability</span>
+        <span className="font-bold text-ink">{pct}%</span>
       </div>
-      <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+      <div className="w-full bg-ground rounded-full h-2 overflow-hidden">
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${pct}%` }} />
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400">
+      <div className="flex flex-wrap items-center gap-1.5 text-sm text-mute">
         {webcam.detected_colors?.map((color) => (
-          <span key={color} className="px-1.5 py-0.5 rounded bg-slate-700/60 text-gray-200">
+          <span key={color} className="px-1.5 py-0.5 rounded bg-ground text-ink/90">
             {color}
           </span>
         ))}
@@ -84,26 +84,26 @@ function WebcamModal({ webcam, meta, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-5xl max-h-full overflow-y-auto bg-slate-900 rounded-xl border border-orange-400/45 shadow-2xl"
+        className="w-full max-w-5xl max-h-full overflow-y-auto bg-card rounded-[10px] border border-line "
       >
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-orange-400/35">
+        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-line">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-bold text-white flex items-center gap-2">
+            <h2 id={titleId} className="text-base font-bold text-ink flex items-center gap-2">
               <span className="truncate">{meta.name}</span>
               {detected && (
-                <span className="text-[10px] bg-green-500/30 px-1.5 py-0.5 rounded border border-green-500/50 text-green-300 flex items-center gap-1 flex-shrink-0">
-                  <Zap className="w-3 h-3" /> ACTIVE
+                <span className="text-sm font-semibold text-good flex-shrink-0">
+                  Aurora now
                 </span>
               )}
             </h2>
-            {meta.location && <p className="text-xs text-gray-400">{meta.location}</p>}
+            {meta.location && <p className="text-sm text-mute">{meta.location}</p>}
           </div>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 flex-shrink-0"
+            className="p-1.5 rounded-lg text-ink/90 hover:text-ink hover:bg-white/10 flex-shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -131,7 +131,7 @@ function WebcamModal({ webcam, meta, onClose }) {
                 onError={() => setFailedSrc(imageSrc)}
               />
             ) : (
-              <div className="text-center text-orange-300/70 py-10">
+              <div className="text-center text-mute py-10">
                 <Camera className="w-8 h-8 mx-auto mb-2" />
                 <p className="text-sm">Feed unavailable</p>
               </div>
@@ -141,7 +141,7 @@ function WebcamModal({ webcam, meta, onClose }) {
 
         <div className="px-4 py-3 space-y-3">
           {!isEmbed && <Detection webcam={webcam} />}
-          <p className="text-[11px] text-gray-500">
+          <p className="text-sm text-mute">
             {isEmbed ? 'Live stream, not analyzed.' : 'Refreshes every minute.'}
             {meta.credit ? ` Feed: ${meta.credit}.` : ''}
           </p>
