@@ -8,30 +8,30 @@ const CONTACT_EMAIL = 'info@aurorafinder.live';
 function Section({ title, children }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-base font-bold text-white">{title}</h2>
-      <div className="text-sm text-gray-300 space-y-2">{children}</div>
+      <h2 className="text-base font-bold text-ink">{title}</h2>
+      <div className="text-sm text-ink/90 space-y-2">{children}</div>
     </section>
   );
 }
 
 function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-ground px-4 py-10">
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2">
-            <Shield className="w-6 h-6 text-purple-400" />
-            <h1 className="text-2xl font-bold text-white">Privacy Policy</h1>
+            <Shield className="w-6 h-6 text-mute" />
+            <h1 className="text-2xl font-bold text-ink">Privacy Policy</h1>
           </div>
-          <p className="text-xs text-gray-500">Last updated: October 5, 2026</p>
+          <p className="text-sm text-mute">Last updated: October 5, 2026</p>
         </div>
 
-        <div className="bg-slate-900/70 border border-slate-700 rounded-2xl p-6 space-y-6">
-          <p className="text-sm text-gray-300">
+        <div className="bg-card border border-line rounded-[10px] p-6 space-y-6">
+          <p className="text-sm text-ink/90">
             Aurora Finder ("we", "us") runs the live aurora forecast dashboard at aurorafinder.live. This
             page explains what we collect, why, and how to reach us about it. Questions or requests about
             your data can go to{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-purple-300 hover:text-purple-200 underline">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-ink hover:text-ink underline">
               {CONTACT_EMAIL}
             </a>
             .
@@ -40,29 +40,29 @@ function PrivacyPage() {
           <Section title="What we collect">
             <ul className="list-disc pl-5 space-y-1">
               <li>
-                <span className="text-gray-200 font-medium">Account details</span> — if you buy a pass, we
+                <span className="text-ink/90 font-medium">Account details</span> — if you buy a pass, we
                 store your email address and a password hash (never your actual password), plus a Stripe
                 customer reference.
               </li>
               <li>
-                <span className="text-gray-200 font-medium">Purchase records</span> — which pass you bought
+                <span className="text-ink/90 font-medium">Purchase records</span> — which pass you bought
                 and when it starts/expires, so we can unlock the right features. Your card details go
                 straight to Stripe's own checkout page; they never reach our servers.
               </li>
               <li>
-                <span className="text-gray-200 font-medium">Location, only if you choose it</span> —
+                <span className="text-ink/90 font-medium">Location, only if you choose it</span> —
                 picking a place from the list, or clicking "use my location", sends that location to our
                 server for the one forecast request it takes to build your view. We don't keep a history of
                 where you've looked tied to your identity.
               </li>
               <li>
-                <span className="text-gray-200 font-medium">AI chat messages</span> — if you use the AI
+                <span className="text-ink/90 font-medium">AI chat messages</span> — if you use the AI
                 assistant, your message and the current conditions are sent to Anthropic (maker of Claude)
                 to generate a reply. We don't save the text of your chats in our database; we only keep a
                 short-lived count of how many messages you've sent, to apply free-tier limits.
               </li>
               <li>
-                <span className="text-gray-200 font-medium">Basic technical logs</span> — standard web
+                <span className="text-ink/90 font-medium">Basic technical logs</span> — standard web
                 server logs (IP address, timestamps, request paths) kept briefly for security and abuse
                 prevention.
               </li>
@@ -114,7 +114,7 @@ function PrivacyPage() {
             <p>
               Under GDPR you can ask us to access, correct, delete, or export your personal data, or object
               to how we use it. Email{' '}
-              <a href={`mailto:${CONTACT_EMAIL}`} className="text-purple-300 hover:text-purple-200 underline">
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-ink hover:text-ink underline">
                 {CONTACT_EMAIL}
               </a>{' '}
               and we'll handle it directly — there's no self-service tool for this yet. You can also lodge a
@@ -135,8 +135,8 @@ function PrivacyPage() {
           </Section>
         </div>
 
-        <p className="text-xs text-center">
-          <Link to="/" className="text-gray-500 hover:text-gray-400">
+        <p className="text-sm text-center">
+          <Link to="/" className="text-mute hover:text-ink">
             &larr; Back to dashboard
           </Link>
         </p>

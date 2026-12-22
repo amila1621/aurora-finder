@@ -22,7 +22,7 @@ async function ask(location) {
     </MemoryRouter>
   );
   await userEvent.type(screen.getByLabelText(/ask the aurora assistant/i), 'Is it clear?');
-  await userEvent.click(screen.getByRole('button', { name: /send message/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
   await screen.findByText('Looks clear.');
 }
 

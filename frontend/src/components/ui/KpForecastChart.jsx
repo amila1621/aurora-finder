@@ -1,92 +1,94 @@
 import React from 'react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
-import { TrendingUp, Clock, Moon, Sparkles } from 'lucide-react';
-import { fmt, formatClockTime, formatDayTime, timeZoneFor } from './format';
+import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
+import { Card } from './Card';
+import { TONE_BG, TONE_TEXT, kpTone } from '../../utils/conditions';
+import { forecastSummary, upcomingSlots } from '../../utils/kpForecast';
+import { LOWEST_PASS_PRICE } from '../../config/passes';
+import { fmt, timeZoneFor, timeZoneLabel } from './format';
 
-export function CustomTooltip({ active, payload, label, timeZone }) {
-  if (!active || !payload?.length) return null;
+const PLOT_HEIGHT = 230;
+// Decoration for the locked card. Fixed on purpose: it must never hint at the real forecast.
+const PLACEHOLDER = [62, 75, 69, 82, 72, 60, 78, 87, 75, 90, 81, 70, 84, 66, 75, 79, 69, 85, 75];
+
+function LockedForecast() {
   return (
-    <div className="bg-slate-900/95 border border-purple-500/45 rounded-lg px-3 py-2 text-xs">
-      <div className="text-gray-300">{formatDayTime(label, timeZone)}</div>
-      <div className="text-purple-300 font-bold">Kp {fmt(payload[0].value, 1)}</div>
-    </div>
+    <Card title="Which night looks best?" sub="Forecast solar activity every three hours, for the next three nights.">
+      <div className="relative flex min-h-[250px] flex-1 items-center justify-center">
+        <div className="absolute inset-0 flex items-end gap-1.5" aria-hidden="true">
+          {PLACEHOLDER.map((height, i) => (
+            <span key={i} className={`flex-1 rounded-t-sm bg-off/50 ${i > 8 ? 'hidden sm:block' : ''}`} style={{ height: `${height}%` }} />
+          ))}
+        </div>
+        <div className="relative max-w-[340px] rounded-[10px] border border-line bg-ground p-5 text-center">
+          <p className="mb-3.5">
+            See the best hours tonight and the best night to go out. From {LOWEST_PASS_PRICE} for 24 hours.
+          </p>
+          <Link to="/pricing" className="btn">
+            <Lock className="h-4 w-4" aria-hidden="true" /> Get a pass
+          </Link>
+        </div>
+      </div>
+    </Card>
   );
 }
 
-/**
- * Renders `snapshot.space_weather.kp_forecast` — a 3-day point series from the backend — plus
- * two forward-looking astronomy stats (magnetic midnight, optimal viewing window). All three
- * are premium-only data (the whole widget sits behind `<Gated>` in DesktopDashboard), so they're
- * grouped here as one "tonight's forecast" story rather than split across separate cards.
- */
-function KpForecastChart({ forecast = [], magneticMidnight, viewingWindow, location }) {
+/** `snapshot.space_weather.kp_forecast` as one bar per 3-hour slot, from now on. Premium only. */
+function KpForecastChart({ forecast, location, locked = false }) {
+  if (locked) return <LockedForecast />;
+
   const timeZone = timeZoneFor(location);
-  const hasData = forecast.length > 0;
+  const slots = upcomingSlots(forecast, timeZone);
+  if (!slots.length) {
+    return (
+      <Card title="Solar activity forecast">
+        <p className="py-8 text-center text-sm text-mute">The forecast has not arrived yet.</p>
+      </Card>
+    );
+  }
+
+  const top = Math.max(5, ...slots.map((s) => s.kp));
+  const days = [];
+  slots.forEach((s) => {
+    const last = days[days.length - 1];
+    if (last?.key === s.dayKey) last.count += 1;
+    else days.push({ key: s.dayKey, name: s.day, count: 1 });
+  });
 
   return (
-    <div className="relative bg-gradient-to-br from-purple-950/60 via-slate-900/75 to-slate-900/75 backdrop-blur-md rounded-xl p-4 md:p-6 border border-purple-400/40 shadow-[0_0_24px_-8px_rgba(168,85,247,0.35)] h-full">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-purple-300" />
-          <h3 className="text-sm md:text-base font-bold text-white">Kp Forecast</h3>
-        </div>
-        <span className="flex items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-full px-2 py-0.5">
-          <Sparkles className="w-3 h-3" /> Premium
-        </span>
-      </div>
-
-      <div className="flex flex-wrap gap-2 mb-4">
-        <div className="flex items-center gap-2 bg-gradient-to-br from-purple-500/20 to-slate-800/40 border border-purple-400/30 rounded-lg px-3 py-2 flex-auto">
-          <Clock className="w-4 h-4 text-purple-300 flex-shrink-0" />
-          <div className="whitespace-nowrap">
-            <div className="text-[9px] font-semibold text-purple-200/80 uppercase tracking-wide">Mag. midnight</div>
-            <div className="text-sm font-bold text-white">{formatClockTime(magneticMidnight)}</div>
+    <Card
+      title={forecastSummary(slots, timeZone).title}
+      sub={`Forecast solar activity (Kp) every three hours, ${timeZoneLabel(timeZone)}. Cloud is not included.`}
+    >
+      <div className="relative mt-auto overflow-x-auto" tabIndex={0} role="group" aria-label="Kp forecast, scrolls sideways on small screens">
+        <div style={{ minWidth: slots.length * 36 }}>
+          <ol className="flex items-end gap-1.5">
+            {slots.map((s) => {
+              const tone = kpTone(s.kp);
+              return (
+                <li key={s.start} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-[13px]">
+                  <span className="sr-only">{s.day}</span>
+                  <span className={`font-semibold ${tone === 'poor' ? 'text-mute' : TONE_TEXT[tone]}`}>{fmt(s.kp, 1)}</span>
+                  <span
+                    className={`w-full rounded-t-sm ${tone === 'poor' ? 'bg-off' : TONE_BG[tone]}`}
+                    style={{ height: Math.max(2, (s.kp / top) * PLOT_HEIGHT) }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-mute">{s.time.slice(0, 2)}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-2 flex gap-1.5" aria-hidden="true">
+            {days.map((d) => (
+              <span key={d.key} className="min-w-0 border-t border-line pt-2 text-sm font-semibold" style={{ flex: `${d.count} 1 0` }}>
+                {d.count > 2 ? d.name : d.name.slice(0, 3)}
+              </span>
+            ))}
           </div>
         </div>
-        <div className="flex items-center gap-2 bg-gradient-to-br from-amber-500/20 to-slate-800/40 border border-amber-400/30 rounded-lg px-3 py-2 flex-auto">
-          <Moon className="w-4 h-4 text-amber-300 flex-shrink-0" />
-          <div className="whitespace-nowrap">
-            <div className="text-[9px] font-semibold text-amber-200/80 uppercase tracking-wide">Viewing window</div>
-            <div className="text-sm font-bold text-amber-200">
-              {formatClockTime(viewingWindow?.start, timeZone)}&ndash;{formatClockTime(viewingWindow?.end, timeZone)}
-            </div>
-          </div>
-        </div>
       </div>
-
-      <p className="text-[10px] text-gray-400 mb-2">Times are {timeZone ? 'Finnish time' : 'your local time'}</p>
-
-      {hasData ? (
-        <div style={{ width: '100%', height: 180 }}>
-          <ResponsiveContainer>
-            <AreaChart data={forecast} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="kpForecastFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#c4b5fd" stopOpacity={0.7} />
-                  <stop offset="100%" stopColor="#c4b5fd" stopOpacity={0.05} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#475569" vertical={false} />
-              <XAxis
-                dataKey="time_tag"
-                tickFormatter={(t) => formatClockTime(t, timeZone)}
-                tick={{ fill: '#cbd5e1', fontSize: 10 }}
-                axisLine={{ stroke: '#475569' }}
-                tickLine={false}
-              />
-              <YAxis domain={[0, 9]} tick={{ fill: '#cbd5e1', fontSize: 10 }} axisLine={false} tickLine={false} width={24} />
-              <ReferenceLine y={5} stroke="#fb923c" strokeDasharray="4 4" strokeOpacity={0.7} />
-              <Tooltip content={<CustomTooltip timeZone={timeZone} />} />
-              <Area type="monotone" dataKey="kp" stroke="#c4b5fd" strokeWidth={2.5} fill="url(#kpForecastFill)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      ) : (
-        <div className="h-[180px] flex items-center justify-center text-xs text-gray-400">
-          No forecast data available
-        </div>
-      )}
-    </div>
+    </Card>
   );
 }
 

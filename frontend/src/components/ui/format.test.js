@@ -20,5 +20,5 @@ test('passes "HH:MM" through and handles missing or broken values', () => {
 test('uses Finnish time in Finland and the browser zone for a device location elsewhere', () => {
   expect(timeZoneFor({ lat: 66.5, lon: 25.7 })).toBe('Europe/Helsinki');
   expect(timeZoneFor(undefined)).toBe('Europe/Helsinki');
-  expect(timeZoneFor({ lat: 48.2, lon: 16.4 })).toBeUndefined();
+  expect(timeZoneFor({ lat: 48.2, lon: 16.4 })).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
 });
