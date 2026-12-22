@@ -34,7 +34,7 @@ def build_fixture_snapshot() -> DashboardSnapshot:
                 KpForecastPoint(time_tag="2026-09-16T00:00:00Z", kp=4.0),
                 KpForecastPoint(time_tag="2026-09-16T03:00:00Z", kp=5.0),
             ],
-            solar_wind=SolarWind(speed=512.3, density=6.1, temperature=123456, bz=-6.2, bt=8.9),
+            solar_wind=SolarWind(speed=512.3, density=6.1, temperature=123456, bz=-6.2, bt=8.9, bz_latest=-7.1, bz_time="2026-09-15T21:32:00"),
             xray=XrayReading(flux=1.2e-6, xray_class="C", trend="stable"),
             flares=[FlareEvent(flare_class="M1.2", peak_time="2026-09-15T18:00:00Z", estimated_arrival="2026-09-17T18:00:00Z")],
         ),

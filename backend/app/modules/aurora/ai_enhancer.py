@@ -100,7 +100,7 @@ A deterministic heuristic already computed a base score of {base_score}/100
 (confidence {confidence}/100) from these inputs:
 - Kp index: {kp}
 - Solar wind speed: {solar_wind.speed} km/s
-- Solar wind Bz: {describe_bz(solar_wind.bz)}
+- Solar wind Bz (10-minute average): {describe_bz(solar_wind.bz)}
 - Solar wind density: {solar_wind.density} p/cm3
 - Cloud cover: {weather.cloud_cover_pct}%
 

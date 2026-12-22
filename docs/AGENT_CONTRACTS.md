@@ -30,9 +30,9 @@ Top-level fields:
 | `location` | `Location` | The tick's default (Rovaniemi) over WebSocket/`/latest`; `GET /api/dashboard/at` returns the same shape for a curated place or a browser location |
 
 ### `SpaceWeather`
-- `kp: {value, time_tag}` — current Kp index
+- `kp: {value, time_tag, estimated}` — current Kp. `estimated: true` is NOAA's minute-by-minute estimate; `false` is the official 3-hour index, the fallback
 - `kp_forecast: [{time_tag, kp}]` — 3-day forecast points
-- `solar_wind: {speed, density, temperature, bz, bt}` — km/s, p/cm3, K, nT, nT
+- `solar_wind: {speed, density, temperature, bz, bt, bz_latest, bz_time}` — km/s, p/cm3, K, nT, nT. `bz`/`bt` are 10-minute averages (what the score uses); `bz_latest` is the newest one-minute reading, measured at `bz_time`
 - `xray: {flux, xray_class, trend}` — W/m2, "C"/"M"/"X" etc, rising/falling/stable
 - `flares: [{flare_class, peak_time, estimated_arrival}]` — `estimated_arrival` = `peak_time + 48h` heuristic
 

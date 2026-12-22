@@ -43,9 +43,15 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-4">
           <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-3 border border-purple-500/45 h-full space-y-2">
-            <KpGaugeWidget kp={kp} timeTag={spaceWeather?.kp?.time_tag} embedded compact />
+            <KpGaugeWidget kp={kp} timeTag={spaceWeather?.kp?.time_tag} estimated={spaceWeather?.kp?.estimated} embedded compact />
             <div className="border-t border-slate-700/50 pt-2">
-              <BzWidget bz={spaceWeather?.solar_wind?.bz} windSpeedKms={spaceWeather?.solar_wind?.speed} embedded />
+              <BzWidget
+                bz={spaceWeather?.solar_wind?.bz}
+                latest={spaceWeather?.solar_wind?.bz_latest}
+                latestTime={spaceWeather?.solar_wind?.bz_time}
+                windSpeedKms={spaceWeather?.solar_wind?.speed}
+                embedded
+              />
             </div>
             <div className="border-t border-slate-700/50 pt-2">
               <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} embedded />

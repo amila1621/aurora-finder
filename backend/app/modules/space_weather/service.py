@@ -35,6 +35,7 @@ async def get_space_weather() -> SpaceWeather:
             client.fetch_kp_forecast(http_client),
             client.fetch_xray(http_client),
             client.fetch_flares(http_client),
+            client.fetch_kp_estimate(http_client),
             return_exceptions=True,
         )
 
@@ -44,6 +45,7 @@ async def get_space_weather() -> SpaceWeather:
     kp_forecast = _unwrap(raw_results[3], [], "kp_forecast")
     xray = _unwrap(raw_results[4], None, "xray")
     flares = _unwrap(raw_results[5], [], "flares")
+    kp_estimate = _unwrap(raw_results[6], None, "kp_estimate")
 
     solar_wind = SolarWind(
         speed=(plasma or {}).get("speed"),
@@ -51,10 +53,12 @@ async def get_space_weather() -> SpaceWeather:
         temperature=(plasma or {}).get("temperature"),
         bz=(mag or {}).get("bz"),
         bt=(mag or {}).get("bt"),
+        bz_latest=(mag or {}).get("bz_latest"),
+        bz_time=(mag or {}).get("bz_time"),
     )
 
     return SpaceWeather(
-        kp=kp or KpReading(),
+        kp=kp_estimate or kp or KpReading(),
         kp_forecast=kp_forecast or [],
         solar_wind=solar_wind,
         xray=xray or XrayReading(),
