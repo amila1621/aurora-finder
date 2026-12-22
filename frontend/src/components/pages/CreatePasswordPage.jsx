@@ -107,7 +107,7 @@ function CreatePasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
       <div className="w-full max-w-sm bg-slate-900/80 backdrop-blur-md border border-purple-500/35 rounded-2xl p-6 space-y-5 text-center">
         {status === 'pending' && (
           <>

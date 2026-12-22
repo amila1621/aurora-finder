@@ -7,7 +7,7 @@ const CONTACT_EMAIL = 'info@aurorafinder.live';
 
 function ContactPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-slate-950 px-4 py-10">
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2">

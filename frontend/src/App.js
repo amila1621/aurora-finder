@@ -121,7 +121,7 @@ function Dashboard() {
         : null);
 
   return (
-    <div className="bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 text-white flex flex-col min-h-screen">
+    <div className="bg-slate-950 text-white flex flex-col min-h-screen">
       <header className="bg-slate-900/75 backdrop-blur-md border-b border-purple-500/35 flex-shrink-0 relative z-[9999]">
         {/* Phones: the controls row below is too tight for a wordmark, so branding gets its own row. */}
         <div className="sm:hidden flex items-center gap-2 px-3 pt-2">
