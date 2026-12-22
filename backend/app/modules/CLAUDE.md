@@ -44,7 +44,8 @@ are what their names say.
   is public; `/forecast` requires an entitlement.
 - `history` — Postgres persistence: `snapshots` (one row/tick, raw `JSONB` + flattened columns
   for forward-compat), `snapshots_hourly` (AVG-aggregated rollups; raw rows older than
-  `HISTORY_RAW_RETENTION_DAYS` get pruned after rollup), `webcam_observations`
+  `HISTORY_RAW_RETENTION_DAYS` get pruned after rollup, by the hourly `history/cleanup.py` job started in
+  `app/main.py`), `webcam_observations` (never pruned)
 - `auth` — accounts + entitlements (JWT sessions, bcrypt password hashing). Tier is always
   re-derived from `entitlements` at request time via `get_current_tier`/`get_current_tier_ws`,
   never cached in the JWT — a short pass must stop being "premium" before the 30-day login

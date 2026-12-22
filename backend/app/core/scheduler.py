@@ -10,9 +10,8 @@ TickFn = Callable[[], Awaitable[None]]
 class SnapshotScheduler:
     """Runs `tick_fn` on a fixed interval for the life of the app.
 
-    One recurring job -> a plain asyncio loop, not APScheduler. If a second,
-    differently-scheduled job is ever needed, that's the point to swap to
-    APScheduler's AsyncIOScheduler instead of adding a second ad-hoc loop here.
+    Each recurring job gets its own instance (the snapshot tick, the history cleanup). Both are plain
+    "every N seconds" jobs; if one ever needs cron-style times, swap to APScheduler's AsyncIOScheduler.
     """
 
     def __init__(self, tick_fn: TickFn, interval_seconds: int) -> None:
@@ -36,5 +35,5 @@ class SnapshotScheduler:
             try:
                 await self._tick_fn()
             except Exception:
-                logger.exception("Snapshot scheduler tick failed")
+                logger.exception("Scheduled job %s failed", getattr(self._tick_fn, "__name__", self._tick_fn))
             await asyncio.sleep(self._interval_seconds)
