@@ -1,6 +1,6 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
-import { kpStatus } from './format';
+import { formatClockTime, kpStatus } from './format';
 
 /**
  * Semicircle Kp-index gauge. Pure display — `kp` is already the computed
@@ -84,7 +84,7 @@ function KpGaugeWidget({ kp, timeTag, embedded = false, compact = false }) {
         </div>
         {!compact && (
           <div className="text-xs text-gray-400 mt-1">
-            {timeTag ? `Updated ${new Date(timeTag).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Awaiting data'}
+            {timeTag ? `Updated ${formatClockTime(timeTag)}` : 'Awaiting data'}
           </div>
         )}
       </div>

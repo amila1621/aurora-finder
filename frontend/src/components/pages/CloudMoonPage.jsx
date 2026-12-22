@@ -54,7 +54,7 @@ function CloudMoonPage({ snapshot }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <AstronomyWidget astronomy={astronomy} />
+        <AstronomyWidget astronomy={astronomy} location={location} />
         <DarkSkyWidget darkSky={astronomy?.dark_sky} city={location?.city} />
       </div>
     </div>

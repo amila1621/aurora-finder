@@ -78,6 +78,7 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
               forecast={spaceWeather?.kp_forecast}
               magneticMidnight={astronomy?.magnetic_midnight_local}
               viewingWindow={astronomy?.optimal_viewing_window}
+              location={location}
             />
           </Gated>
         </div>

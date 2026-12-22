@@ -1,6 +1,6 @@
 import React from 'react';
 import { Wind, Zap, ArrowDown, ArrowUp, Minus, Flame } from 'lucide-react';
-import { fmt, fmtInt, xrayClassColor } from './format';
+import { fmt, fmtInt, formatDayTime, xrayClassColor } from './format';
 
 /** Renders `snapshot.space_weather.solar_wind`, `.xray`, and `.flares`. */
 function SolarWindWidget({ solarWind, xray, flares = [] }) {
@@ -66,7 +66,7 @@ function SolarWindWidget({ solarWind, xray, flares = [] }) {
               <div key={`${flare.flare_class}-${i}`} className="flex items-center justify-between text-xs bg-slate-800/60 rounded-lg px-3 py-1.5">
                 <span className="font-semibold text-orange-300">{flare.flare_class}</span>
                 <span className="text-gray-400">
-                  Arrival ~{flare.estimated_arrival ? new Date(flare.estimated_arrival).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '--'}
+                  Arrival ~{formatDayTime(flare.estimated_arrival)}
                 </span>
               </div>
             ))}

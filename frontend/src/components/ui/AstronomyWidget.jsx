@@ -1,9 +1,9 @@
 import React from 'react';
 import { Sun, Clock, Sunrise } from 'lucide-react';
-import { moonEmoji, formatClockTime, twilightColor } from './format';
+import { moonEmoji, formatClockTime, timeZoneFor, twilightColor } from './format';
 
 /** Renders `snapshot.astronomy` — moon, twilight, and the optimal viewing window. */
-function AstronomyWidget({ astronomy }) {
+function AstronomyWidget({ astronomy, location }) {
   if (!astronomy) {
     return (
       <div className="bg-slate-900/75 backdrop-blur-md rounded-xl p-6 border border-purple-500/45 animate-pulse h-full">
@@ -15,6 +15,7 @@ function AstronomyWidget({ astronomy }) {
 
   const { moon, sun_elevation_deg: sunElevation, twilight_type: twilightType, magnetic_midnight_local: magneticMidnight, optimal_viewing_window: viewingWindow } = astronomy;
   const twilight = twilightColor(twilightType);
+  const timeZone = timeZoneFor(location);
 
   return (
     <div className="bg-slate-900/75 backdrop-blur-md rounded-xl p-4 md:p-6 border border-purple-500/45 h-full">
@@ -48,7 +49,7 @@ function AstronomyWidget({ astronomy }) {
         <div className="flex items-center justify-between bg-slate-800/60 rounded-lg px-3 py-2">
           <span className="text-gray-300">Optimal viewing window</span>
           <span className="font-semibold text-purple-300">
-            {formatClockTime(viewingWindow?.start)} &ndash; {formatClockTime(viewingWindow?.end)}
+            {formatClockTime(viewingWindow?.start, timeZone)} &ndash; {formatClockTime(viewingWindow?.end, timeZone)}
           </span>
         </div>
       </div>
