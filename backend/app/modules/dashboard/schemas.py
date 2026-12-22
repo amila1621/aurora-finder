@@ -14,6 +14,8 @@ from pydantic import BaseModel
 class KpReading(BaseModel):
     value: float | None = None
     time_tag: str | None = None
+    # True: NOAA's minute-by-minute estimate. False: the official 3-hour index, used when there is no estimate.
+    estimated: bool = False
 
 
 class KpForecastPoint(BaseModel):
@@ -25,8 +27,10 @@ class SolarWind(BaseModel):
     speed: float | None = None  # km/s
     density: float | None = None  # p/cm3
     temperature: float | None = None  # K
-    bz: float | None = None  # nT, GSM
-    bt: float | None = None  # nT
+    bz: float | None = None  # nT, GSM, 10-minute average
+    bt: float | None = None  # nT, 10-minute average
+    bz_latest: float | None = None  # nT, GSM, newest one-minute reading (display only)
+    bz_time: str | None = None  # when bz_latest was measured (UTC)
 
 
 class XrayReading(BaseModel):

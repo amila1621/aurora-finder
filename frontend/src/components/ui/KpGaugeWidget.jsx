@@ -4,9 +4,10 @@ import { formatClockTime, kpStatus } from './format';
 
 /**
  * Semicircle Kp-index gauge. Pure display — `kp` is already the computed
- * NOAA reading from `snapshot.space_weather.kp.value`.
+ * NOAA reading from `snapshot.space_weather.kp.value`. `estimated` marks NOAA's live estimate, as
+ * opposed to the official 3-hour index.
  */
-function KpGaugeWidget({ kp, timeTag, embedded = false, compact = false }) {
+function KpGaugeWidget({ kp, timeTag, estimated = false, embedded = false, compact = false }) {
   const hasValue = kp !== null && kp !== undefined;
   const status = kpStatus(kp);
 
@@ -82,11 +83,9 @@ function KpGaugeWidget({ kp, timeTag, embedded = false, compact = false }) {
         <div className={`${compact ? 'text-2xl' : 'text-4xl'} font-bold ${status.color}`}>
           {hasValue ? kp.toFixed(2) : '--'}
         </div>
-        {!compact && (
-          <div className="text-xs text-gray-400 mt-1">
-            {timeTag ? `Updated ${formatClockTime(timeTag)}` : 'Awaiting data'}
-          </div>
-        )}
+        <div className="text-xs text-gray-400 mt-1">
+          {timeTag ? `${estimated ? 'Live estimate' : '3-hour value from'} ${formatClockTime(timeTag)}` : 'Awaiting data'}
+        </div>
       </div>
     </div>
   );

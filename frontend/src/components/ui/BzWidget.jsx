@@ -1,6 +1,6 @@
 import React from 'react';
 import { Magnet, Navigation } from 'lucide-react';
-import { fmt } from './format';
+import { fmt, formatClockTime } from './format';
 
 // Left to right = worst to best, so the filled portion grows as conditions improve — a bar
 // filling further right/left reads as "increasing" to most people, and here that increase
@@ -45,8 +45,9 @@ function formatEta(minutes) {
  * Renders `snapshot.space_weather.solar_wind.bz` as a plain-language gauge, same visual
  * language as DarkSkyWidget's Bortle bar — Bz is the one space-weather number most visitors
  * have never heard of and have no intuition for, so the bar + verdict does the explaining.
+ * `bz` is a 10-minute average; `latest` is the newest one-minute reading, for comparing with other sites.
  */
-function BzWidget({ bz, windSpeedKms, embedded = false }) {
+function BzWidget({ bz, latest, latestTime, windSpeedKms, embedded = false }) {
   const hasValue = bz !== null && bz !== undefined;
   const etaMinutes = windSpeedKms > 0 ? (L1_DISTANCE_KM / windSpeedKms) / 60 : null;
 
@@ -90,6 +91,12 @@ function BzWidget({ bz, windSpeedKms, embedded = false }) {
             {fmt(bz, 1)}
           </span>
           <span className="text-xs text-gray-500 ml-0.5">nT</span>
+          <p className="text-[10px] text-gray-400 mt-1">10-min average</p>
+          {latest != null && (
+            <p className="text-[10px] text-gray-400">
+              Latest {fmt(latest, 1)} nT at {formatClockTime(latestTime)}
+            </p>
+          )}
         </div>
       </div>
 
