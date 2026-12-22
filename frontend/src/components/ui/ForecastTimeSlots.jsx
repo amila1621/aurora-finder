@@ -1,12 +1,5 @@
 import React from 'react';
-
-// Deliberately not `formatClockTime` (which uses the browser's locale 12h/AM-PM format,
-// e.g. "05:51 PM") — 9 slots need to fit the widget's width with no horizontal scroll, and
-// 24h "17:51" is ~3 characters shorter per slot, which is the difference between fitting and
-// not at this width.
-function formatSlotTime(iso) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-}
+import { formatClockTime } from './format';
 
 /**
  * Discrete time-slot picker (e.g. "17:22 | 20:22 | 23:22 | ...") — always visible, even for
@@ -22,7 +15,7 @@ function ForecastTimeSlots({ offsets, generatedAt, value, onSelect }) {
     <div className="flex items-stretch gap-1 px-3 py-2">
       {offsets.map((offset) => {
         const isActive = offset === value;
-        const timeLabel = formatSlotTime(new Date(new Date(generatedAt).getTime() + offset * 3600_000).toISOString());
+        const timeLabel = formatClockTime(new Date(generatedAt).getTime() + offset * 3600_000);
         return (
           <button
             key={offset}

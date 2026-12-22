@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
 import { Activity, Loader2, AlertCircle } from 'lucide-react';
 import { useHistory } from '../../hooks/useHistory';
-import { fmt } from './format';
+import { fmt, formatClockTime } from './format';
 
 const WINDOW_MS = 12 * 60 * 60 * 1000;
 
@@ -18,7 +18,7 @@ export function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length || payload[0].value == null) return null;
   return (
     <div className="bg-slate-900/95 border border-cyan-500/45 rounded-lg px-3 py-2 text-xs">
-      <div className="text-gray-300">{new Date(label).toLocaleString([], { hour: '2-digit', minute: '2-digit' })}</div>
+      <div className="text-gray-300">{formatClockTime(label)}</div>
       <div className="text-cyan-300 font-bold">Kp {fmt(payload[0].value, 1)}</div>
     </div>
   );
@@ -83,7 +83,7 @@ function KpTrendChart({ locked, embedded = false }) {
                 dataKey="time"
                 type="number"
                 domain={['dataMin', 'dataMax']}
-                tickFormatter={(t) => new Date(t).toLocaleTimeString([], { hour: '2-digit' })}
+                tickFormatter={(t) => formatClockTime(t)}
                 tick={{ fill: '#cbd5e1', fontSize: 10 }}
                 axisLine={{ stroke: '#475569' }}
                 tickLine={false}

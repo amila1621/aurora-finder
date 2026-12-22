@@ -65,7 +65,7 @@ function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-slate-950 px-4 py-10">
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2">

@@ -32,12 +32,12 @@ function AuroraPage({ snapshot, tier }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <AuroraScoreWidget aurora={aurora} tier={tier} />
-        <KpForecastChart forecast={spaceWeather?.kp_forecast} />
+        <KpForecastChart forecast={spaceWeather?.kp_forecast} location={snapshot?.location} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <SolarWindWidget solarWind={spaceWeather?.solar_wind} xray={spaceWeather?.xray} flares={spaceWeather?.flares} />
-        <AstronomyWidget astronomy={astronomy} />
+        <AstronomyWidget astronomy={astronomy} location={snapshot?.location} />
       </div>
     </div>
   );

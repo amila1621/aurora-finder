@@ -7,7 +7,7 @@ import Footer from './Footer';
 
 export function ContentPage({ icon: Icon, eyebrow, title, intro, breadcrumb, children }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-slate-950 px-4 py-10">
       <article className="max-w-3xl mx-auto space-y-8">
         <nav aria-label="Breadcrumb" className="text-xs text-gray-500">
           <Link to="/" className="hover:text-gray-300">

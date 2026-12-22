@@ -3,6 +3,7 @@ import { History, AlertCircle, Inbox, Loader2 } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import { useHistory } from '../../hooks/useHistory';
 import Gated from '../ui/Gated';
+import { formatClockTime, formatDayTime } from '../ui/format';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -67,7 +68,7 @@ function HistoricalPage({ tier }) {
                   <CartesianGrid strokeDasharray="3 3" stroke="#475569" vertical={false} />
                   <XAxis
                     dataKey="time"
-                    tickFormatter={(t) => new Date(t).toLocaleTimeString([], { hour: '2-digit' })}
+                    tickFormatter={(t) => formatClockTime(t)}
                     tick={{ fill: '#cbd5e1', fontSize: 10 }}
                     axisLine={{ stroke: '#475569' }}
                     tickLine={false}
@@ -75,7 +76,7 @@ function HistoricalPage({ tier }) {
                   <YAxis tick={{ fill: '#cbd5e1', fontSize: 10 }} axisLine={false} tickLine={false} width={30} />
                   <Tooltip
                     contentStyle={{ background: 'rgba(15,23,42,0.97)', border: '1px solid #818cf8', borderRadius: 8, fontSize: 12 }}
-                    labelFormatter={(t) => new Date(t).toLocaleString()}
+                    labelFormatter={(t) => formatDayTime(t)}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line type="monotone" dataKey="kp" name="Kp index" stroke="#c4b5fd" strokeWidth={2.5} dot={false} />

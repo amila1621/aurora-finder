@@ -21,7 +21,7 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 flex items-center justify-center px-4">
+        <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
           <div className="text-center space-y-4 max-w-sm">
             <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
             <p className="text-white font-bold">Something went wrong.</p>
