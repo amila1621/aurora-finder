@@ -4,10 +4,13 @@ math, no network calls. Ported from
 (`getMagneticDeclination`, `getMagneticMidnight`, `getOptimalViewingWindow`).
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
+from zoneinfo import ZoneInfo
 
 from app.modules.astronomy.solar_position import is_astronomical_night
 from app.modules.dashboard.schemas import ViewingWindow
+
+_FINLAND_TZ = ZoneInfo("Europe/Helsinki")
 
 
 def get_magnetic_declination(lat: float, lon: float) -> float:
@@ -48,13 +51,34 @@ def is_within_viewing_window(window: ViewingWindow, now: datetime) -> bool:
     return datetime.fromisoformat(window.start) <= now <= datetime.fromisoformat(window.end)
 
 
+def _local_timezone(lat: float, lon: float) -> tzinfo:
+    """Clock used for "local time". Every curated place is in Finland; a browser location elsewhere
+    gets the whole-hour offset nearest its longitude, which ignores borders and summer time."""
+    if 59.5 < lat < 70.2 and 19 < lon < 31.7:
+        return _FINLAND_TZ
+    return timezone(timedelta(hours=round(lon / 15)))
+
+
 def get_optimal_viewing_window(lat: float, lon: float, date: datetime) -> ViewingWindow:
+    """The viewing window under way at `date` (UTC if naive), otherwise the next evening's.
+    Returned as UTC timestamps."""
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=UTC)
+    local = date.astimezone(_local_timezone(lat, lon))
+    today = datetime(local.year, local.month, local.day, tzinfo=local.tzinfo)
+
+    # The window runs past midnight, so in the small hours it is still last evening's.
+    last_night = _window_for_evening(lat, lon, today - timedelta(days=1))
+    if is_within_viewing_window(last_night, date):
+        return last_night
+    return _window_for_evening(lat, lon, today)
+
+
+def _window_for_evening(lat: float, lon: float, day_start: datetime) -> ViewingWindow:
     """Loop hourly from 18:00 through 06:00 the next day to find the
     astronomical-night window, then intersect it with a +/-2h window around
-    magnetic midnight. `date`'s date portion (in its own tzinfo, UTC if naive)
-    anchors the search; only the calendar day is used."""
-    day_start = datetime(date.year, date.month, date.day, tzinfo=date.tzinfo)
-
+    magnetic midnight. `day_start` is local midnight at the start of the day,
+    so every offset below is in local clock time."""
     dark_start = None
     dark_end = None
     for hour_offset in range(18, 31):  # 18:00 today -> 06:00 tomorrow
@@ -82,8 +106,12 @@ def get_optimal_viewing_window(lat: float, lon: float, date: datetime) -> Viewin
     overlap_end = min(dark_end, magnetic_window_end)
 
     if overlap_start < overlap_end:
-        return ViewingWindow(start=overlap_start.isoformat(), end=overlap_end.isoformat())
+        return _as_utc_window(overlap_start, overlap_end)
 
     # No overlap between darkness and the magnetic-midnight window — fall back
     # to reporting the plain astronomical-darkness period.
-    return ViewingWindow(start=dark_start.isoformat(), end=dark_end.isoformat())
+    return _as_utc_window(dark_start, dark_end)
+
+
+def _as_utc_window(start: datetime, end: datetime) -> ViewingWindow:
+    return ViewingWindow(start=start.astimezone(UTC).isoformat(), end=end.astimezone(UTC).isoformat())
