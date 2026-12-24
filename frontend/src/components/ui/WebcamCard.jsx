@@ -1,72 +1,82 @@
 import React, { useCallback, useState } from 'react';
-import { Camera, Play } from 'lucide-react';
+import { Camera, Maximize2, Play, Zap } from 'lucide-react';
 import { getWebcamMeta } from '../../config/webcams';
 import useRefreshingSrc from '../../hooks/useRefreshingSrc';
 import WebcamModal from './WebcamModal';
 
-/** How sure the camera check has to be before we say there is aurora on camera. */
-const DETECTED = 0.4;
-
-export const seesAurora = (webcam) => webcam.aurora_probability >= DETECTED;
-
-function statusText(webcam, isEmbed) {
-  if (isEmbed) return 'Live video';
-  if (webcam.aurora_probability === null || webcam.aurora_probability === undefined) return 'No detection now';
-  return `${Math.round(webcam.aurora_probability * 100)}% aurora`;
+// A YouTube video id in an embed URL gives a free thumbnail. Channel live embeds (`/embed/live_stream?...`)
+// have no fixed video, so they get the placeholder.
+function youtubeThumbnail(embedUrl) {
+  const match = /\/embed\/(?!live_stream)([\w-]{11})/.exec(embedUrl || '');
+  return match ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null;
 }
 
 /**
- * One webcam; clicking it opens the full-size view in `WebcamModal`. `webcam` is a snapshot entry (or a
- * null-detection placeholder from `mergeWebcams`), so nothing is analysed here.
- *
- * `variant`: 'tile' (picture and name), 'large' (the camera that sees aurora now) or 'link' (name only, for
- * streams that have no picture to show).
+ * One webcam as a small thumbnail tile; clicking it opens the full-size view in `WebcamModal`. `webcam` is a
+ * snapshot entry (or a null-detection placeholder from `mergeWebcams`) — detection data already arrived
+ * computed from the backend vision module, so nothing is analyzed here.
  */
-function WebcamCard({ webcam, variant = 'tile' }) {
+function WebcamCard({ webcam }) {
   const meta = getWebcamMeta(webcam.id);
   const isEmbed = meta.type === 'embed';
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const src = useRefreshingSrc(variant === 'link' ? null : isEmbed ? meta.still : meta.url);
+  const imageSrc = useRefreshingSrc(isEmbed ? null : meta.url);
+  const thumbSrc = isEmbed ? youtubeThumbnail(meta.url) : imageSrc;
   const [failedSrc, setFailedSrc] = useState(null);
-  const failed = !src || failedSrc === src;
-  const modal = open && <WebcamModal webcam={webcam} meta={meta} onClose={close} />;
+  const thumbFailed = !thumbSrc || failedSrc === thumbSrc;
 
-  if (variant === 'link') {
-    return (
-      <>
-        <button type="button" onClick={() => setOpen(true)} aria-label={`Open ${meta.name}`} className="link min-h-[44px] text-[15px]">
-          {meta.name.split(',')[0]}
-        </button>
-        {modal}
-      </>
-    );
-  }
+  const unreachable = webcam.aurora_probability === null || webcam.aurora_probability === undefined;
+  const probabilityPct = unreachable ? null : Math.round(webcam.aurora_probability * 100);
+  const detected = !isEmbed && !unreachable && probabilityPct >= 40;
+  const status = isEmbed ? 'Live stream' : unreachable ? 'No detection now' : `${probabilityPct}% aurora`;
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Open ${meta.name}`} className={`group block w-full min-w-0 text-left ${variant === 'large' ? 'col-span-2 row-span-2' : ''}`}>
-        <span className="relative block aspect-[5/4] overflow-hidden rounded-md bg-ground">
-          {!failed ? (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Open ${meta.name}`}
+        className="group w-full text-left bg-black/60 rounded-lg overflow-hidden border border-orange-400/45 hover:border-orange-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 transition-colors"
+      >
+        <div className="h-24 relative bg-slate-900">
+          {!thumbFailed ? (
             <img
-              src={src}
+              src={thumbSrc}
               alt=""
-              className="h-full w-full object-cover transition-opacity group-hover:opacity-85"
+              className="w-full h-full object-cover"
               loading="lazy"
               referrerPolicy="no-referrer"
-              onError={() => setFailedSrc(src)}
-              onLoad={(e) => e.target.naturalWidth <= 120 && setFailedSrc(src)}
+              onError={() => setFailedSrc(thumbSrc)}
             />
           ) : (
-            <span className="absolute inset-0 flex items-center justify-center text-mute">
-              {isEmbed ? <Play className="h-6 w-6" /> : <Camera className="h-6 w-6" />}
+            <div className="absolute inset-0 flex items-center justify-center text-orange-300/70">
+              {isEmbed ? <Play className="w-6 h-6" /> : <Camera className="w-5 h-5" />}
+            </div>
+          )}
+
+          {isEmbed && !thumbFailed && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/25 text-white/90">
+              <Play className="w-6 h-6" />
+            </div>
+          )}
+          {detected && (
+            <span className="absolute top-1 right-1 text-[9px] bg-green-500/40 px-1.5 py-0.5 rounded border border-green-500/60 text-green-200 flex items-center gap-1">
+              <Zap className="w-2.5 h-2.5" /> ACTIVE
             </span>
           )}
-        </span>
-        <span className="mt-2 block truncate text-[15px] font-semibold">{meta.name}</span>
-        <span className={`block text-[13px] ${seesAurora(webcam) ? 'font-semibold text-good' : 'text-mute'}`}>{statusText(webcam, isEmbed)}</span>
+          <span className="absolute bottom-1 right-1 p-1 rounded bg-black/55 text-white/80 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+            <Maximize2 className="w-3 h-3" />
+          </span>
+        </div>
+
+        <div className="px-2 py-1.5">
+          <div className="text-[11px] font-medium text-orange-200 truncate">{meta.name}</div>
+          <div className="text-[10px] text-gray-400 truncate">{status}</div>
+        </div>
       </button>
-      {modal}
+
+      {open && <WebcamModal webcam={webcam} meta={meta} onClose={close} />}
     </>
   );
 }

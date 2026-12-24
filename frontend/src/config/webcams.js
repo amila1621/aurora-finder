@@ -5,8 +5,6 @@
 //
 // type 'image' — `url` is a direct, periodically refreshed JPEG/PNG (also what the backend analyzes).
 // type 'embed' — `url` is a YouTube live embed; shown click-to-play so a page of cameras isn't nine streams.
-// `still` (embeds only) is YouTube's own frame of the stream. Set it only after checking that it keeps changing:
-// Kilpisjärvi's is stuck on a photo from September 2025, so that camera is listed without a picture.
 //
 // Ordered by usefulness for the default location: Rovaniemi first, then north to south-east.
 
@@ -28,7 +26,6 @@ export const WEBCAMS = [
     credit: 'Starlapland',
     type: 'embed',
     url: 'https://www.youtube.com/embed/rKfecmmzzw0',
-    still: 'https://i.ytimg.com/vi/rKfecmmzzw0/maxresdefault_live.jpg',
     lat: 67.82,
     lon: 24.86,
   },
@@ -83,12 +80,6 @@ export const WEBCAMS = [
     lon: 20.41,
   },
 ];
-
-/** The camera behind the headline photo. */
-export const HERO_CAMERA = {
-  still: WEBCAMS.find((w) => w.id === 'levi-north').still,
-  caption: 'Levi, looking north. Camera: Starlapland',
-};
 
 const BY_ID = Object.fromEntries(WEBCAMS.map((w) => [w.id, w]));
 

@@ -40,10 +40,10 @@ function ShareMapButton({ url, title }) {
   return (
     <button
       onClick={handleShare}
-      className="flex items-center gap-1.5 text-sm text-ink/90 hover:text-mute transition-colors px-2 py-1 rounded-lg hover:bg-ground"
+      className="flex items-center gap-1.5 text-xs text-gray-300 hover:text-purple-300 transition-colors px-2 py-1 rounded-lg hover:bg-slate-800/70"
       title="Share this map"
     >
-      {copied ? <Check className="w-3.5 h-3.5 text-good" /> : <Share2 className="w-3.5 h-3.5" />}
+      {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Share2 className="w-3.5 h-3.5" />}
       <span className="whitespace-nowrap">{copied ? 'Link copied' : 'Share'}</span>
     </button>
   );

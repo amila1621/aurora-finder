@@ -21,15 +21,15 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-ground flex items-center justify-center px-4">
+        <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
           <div className="text-center space-y-4 max-w-sm">
-            <AlertTriangle className="w-8 h-8 text-mute mx-auto" />
-            <p className="text-ink font-bold">Something went wrong.</p>
-            <p className="text-mute text-sm">Aurora Finder hit an unexpected error. Reloading usually fixes it.</p>
+            <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+            <p className="text-white font-bold">Something went wrong.</p>
+            <p className="text-slate-400 text-sm">Aurora Finder hit an unexpected error. Reloading usually fixes it.</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-3 py-1.5 rounded-lg text-sm font-semibold text-ground bg-ink hover:bg-white border border-line transition-colors "
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 border border-purple-400/60 shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
             >
               Reload
             </button>

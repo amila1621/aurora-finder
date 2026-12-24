@@ -1,29 +1,33 @@
 import React from 'react';
-import { Lock } from 'lucide-react';
 import { formatClockTime } from './format';
 
 /**
- * Time picker for the map: now, then every three hours. Shown to free viewers too, with a lock; what a tap
- * does is up to the parent (premium gets the forecast, free gets the pass offer).
+ * Discrete time-slot picker (e.g. "17:22 | 20:22 | 23:22 | ...") — always visible, even for
+ * free users (labels are pure client-side time math off `offsets`, no forecast fetch
+ * needed to show them). Selecting a slot is handled entirely by the parent: premium users
+ * get real data, free users get a premium-upsell popup — see RegionalAuroraMap.jsx.
+ *
+ * Equal-width flex (not scrollable) — all `offsets` divide the widget's own width evenly and
+ * must always fit without horizontal scrolling, rather than overflowing off a fixed-width row.
  */
-function ForecastTimeSlots({ offsets, generatedAt, value, onSelect, locked = false }) {
+function ForecastTimeSlots({ offsets, generatedAt, value, onSelect }) {
   return (
-    <div className="grid grid-cols-5 gap-1.5 xl:grid-cols-9">
+    <div className="flex items-stretch gap-1 px-3 py-2">
       {offsets.map((offset) => {
-        const active = offset === value;
-        const isLocked = locked && offset !== 0;
+        const isActive = offset === value;
+        const timeLabel = formatClockTime(new Date(generatedAt).getTime() + offset * 3600_000);
         return (
           <button
             key={offset}
-            type="button"
             onClick={() => onSelect(offset)}
-            aria-pressed={active}
-            className={`flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-md border text-[13px] font-semibold transition-colors ${
-              active ? 'border-ink bg-ink text-ground' : `border-line hover:border-field ${isLocked ? 'text-mute' : 'text-ink'}`
+            className={`flex-1 min-w-0 px-1 py-1 rounded-lg text-[11px] font-semibold text-center transition-colors ${
+              isActive
+                ? 'bg-purple-600 text-white'
+                : 'bg-slate-800/70 text-gray-300 hover:bg-slate-700/70 hover:text-white'
             }`}
+            title={offset === 0 ? 'Live now' : `+${offset}h forecast · approximate`}
           >
-            {isLocked && <Lock className="h-3 w-3 flex-shrink-0" aria-label="Requires a pass" />}
-            {offset === 0 ? 'Now' : formatClockTime(new Date(generatedAt).getTime() + offset * 3600_000)}
+            {timeLabel}
           </button>
         );
       })}

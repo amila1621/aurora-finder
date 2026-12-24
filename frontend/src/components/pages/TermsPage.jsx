@@ -8,29 +8,29 @@ const CONTACT_EMAIL = 'info@aurorafinder.live';
 function Section({ title, children }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      <div className="text-sm text-ink/90 space-y-2">{children}</div>
+      <h2 className="text-base font-bold text-white">{title}</h2>
+      <div className="text-sm text-gray-300 space-y-2">{children}</div>
     </section>
   );
 }
 
 function TermsPage() {
   return (
-    <div className="min-h-screen bg-ground px-4 py-10">
+    <div className="min-h-screen bg-slate-950 px-4 py-10">
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2">
-            <FileText className="w-6 h-6 text-mute" />
-            <h1 className="text-2xl font-bold text-ink">Terms &amp; Conditions</h1>
+            <FileText className="w-6 h-6 text-purple-400" />
+            <h1 className="text-2xl font-bold text-white">Terms &amp; Conditions</h1>
           </div>
-          <p className="text-sm text-mute">Last updated: October 5, 2026</p>
+          <p className="text-xs text-gray-500">Last updated: October 5, 2026</p>
         </div>
 
-        <div className="bg-card border border-line rounded-[10px] p-6 space-y-6">
-          <p className="text-sm text-ink/90">
+        <div className="bg-slate-900/70 border border-slate-700 rounded-2xl p-6 space-y-6">
+          <p className="text-sm text-gray-300">
             These terms cover your use of Aurora Finder (aurorafinder.live). By using the site, or buying a
             pass, you agree to them. Questions go to{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-ink hover:text-ink underline">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-purple-300 hover:text-purple-200 underline">
               {CONTACT_EMAIL}
             </a>
             .
@@ -130,8 +130,8 @@ function TermsPage() {
           </Section>
         </div>
 
-        <p className="text-sm text-center">
-          <Link to="/" className="text-mute hover:text-ink">
+        <p className="text-xs text-center">
+          <Link to="/" className="text-gray-500 hover:text-gray-400">
             &larr; Back to dashboard
           </Link>
         </p>
