@@ -1,13 +1,11 @@
 import React, { useMemo } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { History, AlertCircle, Inbox, Loader2 } from 'lucide-react';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import { useHistory } from '../../hooks/useHistory';
 import Gated from '../ui/Gated';
-import { Card } from '../ui/Card';
 import { formatClockTime, formatDayTime } from '../ui/format';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const AXIS = { fill: '#aeb7c2', fontSize: 13 };
 
 // The `/api/history/range` shape isn't finalized yet — defensively pull the
 // fields we need whether the backend sends flattened columns or the raw
@@ -20,31 +18,7 @@ export function normalizeRow(row) {
   return { time, kp, score, cloudCover };
 }
 
-/** One measure over the last day. Score and Kp get a chart each, because their scales differ (0-100 and 0-9). */
-function DayChart({ rows, dataKey, name, domain, ticks }) {
-  return (
-    <figure>
-      <figcaption className="mb-2 text-[15px] font-semibold">{name}</figcaption>
-      <div style={{ width: '100%', height: 200 }}>
-        <ResponsiveContainer>
-          <LineChart data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="#2e3845" vertical={false} />
-            <XAxis dataKey="ms" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(t) => formatClockTime(t)} tick={AXIS} axisLine={{ stroke: '#2e3845' }} tickLine={false} minTickGap={40} />
-            <YAxis domain={domain} ticks={ticks} tick={AXIS} axisLine={false} tickLine={false} width={34} />
-            <Tooltip
-              contentStyle={{ background: '#11161d', border: '1px solid #2e3845', borderRadius: 6, fontSize: 13 }}
-              itemStyle={{ color: '#f0f1ec' }}
-              labelFormatter={(t) => formatDayTime(t)}
-            />
-            <Line type="monotone" dataKey={dataKey} name={name} stroke="#f0f1ec" strokeWidth={2} dot={false} isAnimationActive={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </figure>
-  );
-}
-
-function HistoricalPage({ tier, onBack }) {
+function HistoricalPage({ tier }) {
   const locked = tier !== 'premium';
   const { from, to } = useMemo(() => {
     const now = new Date();
@@ -52,34 +26,69 @@ function HistoricalPage({ tier, onBack }) {
   }, []);
 
   const { data, loading, error } = useHistory(from, to, !locked);
-  const rows = useMemo(
-    () => data.map(normalizeRow).filter((r) => r.time).map((r) => ({ ...r, ms: new Date(r.time).getTime() })),
-    [data]
-  );
+  const rows = useMemo(() => data.map(normalizeRow).filter((r) => r.time), [data]);
 
   return (
-    <div className="mx-auto max-w-[1440px] p-3 md:px-8">
-      {onBack && (
-        <button type="button" onClick={onBack} className="link mb-2 inline-flex min-h-[44px] items-center gap-1.5">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to tonight
-        </button>
-      )}
-      <Card title="The last 24 hours" sub="Measured in Rovaniemi, Finnish time.">
-        <Gated locked={locked} description="See how the score and solar activity moved over the last 24 hours.">
-          {locked ? (
-            <div className="h-64 rounded-md bg-off/40" />
-          ) : rows.length === 0 ? (
-            <p className="flex h-64 items-center justify-center text-sm text-mute">
-              {loading ? 'Loading the last 24 hours...' : error ? `Couldn't load history. ${error}` : 'No history yet.'}
-            </p>
-          ) : (
-            <div className="grid gap-6 lg:grid-cols-2">
-              <DayChart rows={rows} dataKey="score" name="Aurora score" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} />
-              <DayChart rows={rows} dataKey="kp" name="Solar activity (Kp)" domain={[0, 9]} ticks={[0, 3, 6, 9]} />
+    <div className="space-y-4 p-4 md:p-2">
+      <div className="flex items-center gap-3 mb-2">
+        <History className="w-7 h-7 text-indigo-400" />
+        <h2 className="text-2xl font-bold">Historical Data</h2>
+        <span className="text-xs text-gray-400">Last 24 hours</span>
+      </div>
+
+      <Gated locked={locked} label="Historical charts">
+        <div className="bg-slate-800/70 backdrop-blur-sm rounded-xl p-4 md:p-6 border border-indigo-500/45">
+          {loading && (
+            <div className="h-72 flex flex-col items-center justify-center gap-3 text-gray-300">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
+              <span className="text-sm">Loading historical data...</span>
             </div>
           )}
-        </Gated>
-      </Card>
+
+          {!loading && error && (
+            <div className="h-72 flex flex-col items-center justify-center gap-3 text-center">
+              <AlertCircle className="w-8 h-8 text-red-400" />
+              <p className="text-sm text-red-300">Couldn't load history.</p>
+              <p className="text-xs text-gray-400">{error}</p>
+            </div>
+          )}
+
+          {!loading && !error && rows.length === 0 && (
+            <div className="h-72 flex flex-col items-center justify-center gap-3 text-center">
+              <Inbox className="w-8 h-8 text-gray-500" />
+              <p className="text-sm text-gray-300">No historical data yet.</p>
+              <p className="text-xs text-gray-500">History starts accumulating once the backend scheduler is recording snapshots.</p>
+            </div>
+          )}
+
+          {!loading && !error && rows.length > 0 && (
+            <div style={{ width: '100%', height: 320 }}>
+              <ResponsiveContainer>
+                <LineChart data={rows} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#475569" vertical={false} />
+                  <XAxis
+                    dataKey="time"
+                    tickFormatter={(t) => formatClockTime(t)}
+                    tick={{ fill: '#cbd5e1', fontSize: 10 }}
+                    axisLine={{ stroke: '#475569' }}
+                    tickLine={false}
+                  />
+                  <YAxis yAxisId="score" domain={[0, 100]} tick={{ fill: '#4ade80', fontSize: 10 }} axisLine={false} tickLine={false} width={40} />
+                  {/* Kp runs 0-9, so on the score's axis it would be a flat line at the bottom. */}
+                  <YAxis yAxisId="kp" orientation="right" domain={[0, 9]} ticks={[0, 3, 6, 9]} tick={{ fill: '#c4b5fd', fontSize: 10 }} axisLine={false} tickLine={false} width={24} />
+                  <Tooltip
+                    contentStyle={{ background: 'rgba(15,23,42,0.97)', border: '1px solid #818cf8', borderRadius: 8, fontSize: 12 }}
+                    labelFormatter={(t) => formatDayTime(t)}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Line type="monotone" yAxisId="kp" dataKey="kp" name="Kp index (right axis)" stroke="#c4b5fd" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" yAxisId="score" dataKey="score" name="Aurora score" stroke="#4ade80" strokeWidth={2.5} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </Gated>
     </div>
   );
 }

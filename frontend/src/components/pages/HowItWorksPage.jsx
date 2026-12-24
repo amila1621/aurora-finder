@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sun, CloudSun, Camera, Moon, Map as MapIcon, Brain, Gauge } from 'lucide-react';
+import { Satellite, Sun, CloudSun, Camera, Moon, Map as MapIcon, Brain, Gauge } from 'lucide-react';
 import usePageMeta, { SITE_URL } from '../../hooks/usePageMeta';
 import { ContentPage, ContentSection, SubHeading, Faq, faqJsonLd, breadcrumbJsonLd } from '../ui/ContentPage';
 
@@ -43,9 +43,9 @@ const SOURCES = [
 ];
 
 const SCORE_PARTS = [
-  { label: 'Geomagnetic activity (Kp index)', points: 50, width: 'w-1/2', colour: 'bg-ink' },
-  { label: 'Solar wind (Bz, speed, density)', points: 30, width: 'w-[30%]', colour: 'bg-ink' },
-  { label: 'Clear sky (cloud cover)', points: 20, width: 'w-1/5', colour: 'bg-ink' },
+  { label: 'Geomagnetic activity (Kp index)', points: 50, width: 'w-1/2', colour: 'bg-emerald-400' },
+  { label: 'Solar wind (Bz, speed, density)', points: 30, width: 'w-[30%]', colour: 'bg-purple-400' },
+  { label: 'Clear sky (cloud cover)', points: 20, width: 'w-1/5', colour: 'bg-sky-400' },
 ];
 
 const FAQ = [
@@ -107,6 +107,7 @@ function HowItWorksPage() {
 
   return (
     <ContentPage
+      icon={Satellite}
       eyebrow="Aurora forecast · Under the hood"
       breadcrumb="How it works"
       title="How our aurora forecast works"
@@ -134,12 +135,12 @@ function HowItWorksPage() {
         </p>
         <ul className="grid gap-3 sm:grid-cols-2">
           {SOURCES.map(({ icon: Icon, name, what }) => (
-            <li key={name} className="rounded-[10px] bg-ground p-4 space-y-1">
-              <p className="flex items-center gap-2 font-semibold text-ink/90">
-                <Icon className="w-4 h-4 text-mute" aria-hidden="true" />
+            <li key={name} className="rounded-xl bg-slate-950/60 p-4 space-y-1">
+              <p className="flex items-center gap-2 font-semibold text-gray-100">
+                <Icon className="w-4 h-4 text-purple-300" aria-hidden="true" />
                 {name}
               </p>
-              <p className="text-sm text-mute">{what}</p>
+              <p className="text-sm text-gray-400">{what}</p>
             </li>
           ))}
         </ul>
@@ -154,10 +155,10 @@ function HowItWorksPage() {
           {SCORE_PARTS.map(({ label, points, width, colour }) => (
             <li key={label} className="space-y-1">
               <p className="flex justify-between text-sm">
-                <span className="text-ink/90">{label}</span>
-                <span className="text-mute">up to {points} points</span>
+                <span className="text-gray-200">{label}</span>
+                <span className="text-gray-400">up to {points} points</span>
               </p>
-              <div className="h-2 rounded-full bg-ground">
+              <div className="h-2 rounded-full bg-slate-800">
                 <div className={`h-2 rounded-full ${width} ${colour}`} />
               </div>
             </li>
@@ -174,7 +175,7 @@ function HowItWorksPage() {
 
         <SubHeading>Where AI fits in, and where it doesn’t</SubHeading>
         <p className="flex gap-3">
-          <Brain className="w-5 h-5 flex-none text-mute mt-0.5" aria-hidden="true" />
+          <Brain className="w-5 h-5 flex-none text-purple-300 mt-0.5" aria-hidden="true" />
           <span>
             An AI model (Claude, by Anthropic) reviews the combined conditions every few minutes and may
             nudge the score by <strong>at most 10 points</strong> either way, for example when the trend
@@ -186,7 +187,7 @@ function HowItWorksPage() {
 
       <ContentSection id="map" title="The regional aurora map">
         <p className="flex gap-3">
-          <Gauge className="w-5 h-5 flex-none text-mute mt-0.5" aria-hidden="true" />
+          <Gauge className="w-5 h-5 flex-none text-emerald-300 mt-0.5" aria-hidden="true" />
           <span>
             Rovaniemi is not always the best spot. The regional map scores towns and viewing points across
             Finland by combining three things: NOAA’s OVATION model of where the auroral oval is, the
@@ -209,7 +210,7 @@ function HowItWorksPage() {
         <p>
           The forecast works without an account. If you choose “use my location”, we use it only to build
           that one local forecast and do not keep a history of where you looked. Read the details in our{' '}
-          <Link to="/privacy" className="text-ink hover:text-ink underline">
+          <Link to="/privacy" className="text-purple-300 hover:text-purple-200 underline">
             privacy policy
           </Link>
           .
@@ -220,15 +221,15 @@ function HowItWorksPage() {
         <Faq items={FAQ} />
         <p className="pt-2">
           New to the aurora? Read{' '}
-          <Link to="/northern-lights" className="text-ink hover:text-ink underline">
+          <Link to="/northern-lights" className="text-purple-300 hover:text-purple-200 underline">
             the stories and science of the northern lights
           </Link>
           , or{' '}
-          <Link to="/" className="text-ink hover:text-ink underline">
+          <Link to="/" className="text-purple-300 hover:text-purple-200 underline">
             open the live aurora dashboard
           </Link>
           . Planning a trip? See{' '}
-          <Link to="/pricing" className="text-ink hover:text-ink underline">
+          <Link to="/pricing" className="text-purple-300 hover:text-purple-200 underline">
             aurora passes
           </Link>
           .

@@ -13,21 +13,11 @@
   dashboard is public — only individual premium widgets are gated (`<Gated>`). `hooks/usePremiumPreview.js` unlocks
   them for free viewers for the first 50s of a page load (at most once per ~10 min per browser — the server refuses a
   refresh's ticket): `App.js` passes the preview-aware `tier` to pages/widgets
-  and the real one to `TierBadge` and to the chat (`metered`), because the preview doesn't lift the chat limit.
-- `App.js`: `TonightHero` is rendered once above both layouts; desktop (`md+`) then renders `DesktopDashboard` (all
-  cards at once) and mobile one page at a time via `MobileBottomNav` state. `historical` replaces both layouts and is
-  opened from the Kp card. A shared map link is `?view=map&offset=N`; `App.js` passes the offset to
+  and the real one to `TierBadge`.
+- `App.js`: desktop (`md+`) renders `DesktopDashboard` (all sections at once); mobile renders one page at a
+  time via `MobileBottomNav` state. A shared map link is `?view=map&offset=N`; `App.js` passes the offset to
   both layouts.
 - `CreatePasswordPage` has two entry points: Stripe's `?session_id=` (polls `session-status`) and an
   admin-issued `#token=` link (fragment, read once at first render and then scrubbed from the address bar).
-- `utils/conditions.js` turns a snapshot into the headline, the words and the good/fair/poor tones, and
-  `utils/kpForecast.js` does the same for the forecast. Fixed rules, no AI, so they always work. Anything derived from
-  `kp_forecast` or the viewing window is premium and must not reach a free viewer's headline or titles.
-- Look: colours are the tokens in `tailwind.config.js`. Green, amber and red mean viewing conditions only; buttons and
-  links are off-white. Cards use `ui/Card.jsx`; `.btn`, `.btn-quiet`, `.field` and `.link` are in `index.css`. The font is
-  self-hosted; avoid `tabular-nums` with it (it widens the punctuation).
-- Pass prices and the free question count shown to viewers live in `config/passes.js`.
-- Only `src/` is mounted into the dev container: after changing `tailwind.config.js` or `public/`, run
-  `docker compose up -d --build frontend`.
 - Styling is Tailwind. `REACT_APP_API_URL`/`REACT_APP_WS_URL` are browser-facing, so they use `localhost`
   even inside Docker — the browser runs on the host, not the Docker network.

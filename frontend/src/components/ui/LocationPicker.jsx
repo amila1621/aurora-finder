@@ -1,11 +1,11 @@
 import React from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { ChevronDown, LocateFixed, Loader2, MapPin } from 'lucide-react';
 
 const DEVICE_VALUE = '__device__';
 
 /**
  * Header location control: a native <select> (so mobile gets the OS picker and keyboard /
- * screen-reader support comes free). Lists the curated Finnish
+ * screen-reader support comes free) styled like the old location chip. Lists the curated Finnish
  * places plus "Use my location". Purely presentational — the parent owns the selection.
  *
  * `currentCity` is the label of whatever the dashboard is showing right now; `defaultPlaceId` is
@@ -35,10 +35,21 @@ function LocationPicker({
   };
 
   const busy = loading || locating;
+  const Icon = busy ? Loader2 : selection.kind === 'device' ? LocateFixed : MapPin;
 
   return (
-    <div className="relative">
-      <select aria-label="Location" value={value} onChange={handleChange} disabled={locating} className="field cursor-pointer appearance-none truncate pr-8 disabled:cursor-wait">
+    <div className="relative flex items-center bg-slate-800/60 rounded-lg border border-purple-400/45 focus-within:ring-2 focus-within:ring-purple-400/60">
+      <Icon
+        aria-hidden="true"
+        className={`absolute left-2.5 w-3.5 h-3.5 text-purple-400 pointer-events-none ${busy ? 'animate-spin' : ''}`}
+      />
+      <select
+        aria-label="Location"
+        value={value}
+        onChange={handleChange}
+        disabled={locating}
+        className="w-full appearance-none bg-transparent text-white text-xs font-medium truncate pl-8 pr-7 py-1.5 rounded-lg focus:outline-none cursor-pointer disabled:cursor-wait [&>option]:bg-slate-900 [&>option]:text-white"
+      >
         {value === '' && <option value="">{currentCity || 'Locating...'}</option>}
         {value === DEVICE_VALUE && <option value={DEVICE_VALUE}>Your location</option>}
         <option value={DEVICE_VALUE}>{locating ? 'Locating…' : 'Use my location'}</option>
@@ -53,11 +64,7 @@ function LocationPicker({
           </optgroup>
         )}
       </select>
-      {busy ? (
-        <Loader2 aria-hidden="true" className="pointer-events-none absolute right-2.5 top-3.5 h-4 w-4 animate-spin text-mute" />
-      ) : (
-        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-3.5 h-4 w-4 text-mute" />
-      )}
+      <ChevronDown aria-hidden="true" className="absolute right-2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
     </div>
   );
 }
