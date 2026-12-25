@@ -190,6 +190,16 @@ async def fetch_cloud_cover_forecast_series(
         return [], [[] for _ in locations]
 
 
+def cached_cloud_series() -> tuple[list[str], list[list[float | None]]]:
+    """The last `fetch_cloud_cover_forecast_series` result, without fetching; empty if missing or too old."""
+    if _last_good_cloud_series is None:
+        return [], []
+    fetched_at, hourly_time_tags, per_location = _last_good_cloud_series
+    if datetime.now(UTC) - fetched_at > _STALE_CLOUD_SERIES_MAX_AGE:
+        return [], []
+    return hourly_time_tags, per_location
+
+
 def average_cloud_cover_in_window_batch(
     hourly_time_tags: list[str],
     per_location_clouds: list[list[float | None]],

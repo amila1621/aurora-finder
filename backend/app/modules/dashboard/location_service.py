@@ -17,14 +17,13 @@ from app.modules.astronomy.service import get_astronomy
 from app.modules.aurora.scorer import compute_aurora_score
 from app.modules.dashboard.places import NEAREST_PLACE_MAX_KM, PLACES, nearest_place, place_id, snap_to_grid
 from app.modules.dashboard.schemas import DashboardSnapshot, KeyFactor, Location, Weather
+from app.modules.dashboard.tonight import LOW_LATITUDE_PROBABILITY, build_tonight
 from app.modules.regional_aurora.kp_latitude import aurora_probability_from_kp_band
 from app.modules.weather.service import get_weather_for_point
 
 logger = logging.getLogger(__name__)
 
 _MAX_CACHED_CELLS = 256
-# Below this oval probability the viewer is far enough south that the score is misleading on its own.
-_LOW_LATITUDE_PROBABILITY = 25
 
 DEVICE_LOCATION_CITY = "Your location"
 
@@ -99,14 +98,15 @@ async def build_location_snapshot(
     base: DashboardSnapshot, lat: float, lon: float, city: str, *, light_city: str | None = None
 ) -> DashboardSnapshot:
     """`base` is the tick's snapshot (global data). For a browser location, `city` is a display
-    label and `light_city` names the curated place whose light pollution to use."""
+    label and `light_city` names the curated place whose light pollution and cloud forecast to use."""
     kp = base.space_weather.kp.value if base.space_weather.kp.value is not None else 0.0
     weather = await location_weather_cache.get(lat, lon)
 
     astronomy = await get_astronomy(lat, lon, light_city or city, kp)
     aurora = await compute_aurora_score(kp, base.space_weather.solar_wind, weather, ai_window_active=False)
 
-    if aurora_probability_from_kp_band(lat, kp) < _LOW_LATITUDE_PROBABILITY:
+    # Far enough south that the score is misleading on its own.
+    if aurora_probability_from_kp_band(lat, kp) < LOW_LATITUDE_PROBABILITY:
         aurora.key_factors.append(
             KeyFactor(name="Far from the aurora oval", impact="negative", value=f"{abs(lat):.0f}° latitude")
         )
@@ -119,6 +119,9 @@ async def build_location_snapshot(
         aurora=aurora,
         webcams=base.webcams,
         location=Location(lat=lat, lon=lon, city=city),
+        tonight=build_tonight(
+            base.space_weather.kp_forecast, astronomy.optimal_viewing_window, lat, light_city or city
+        ),
     )
 
 

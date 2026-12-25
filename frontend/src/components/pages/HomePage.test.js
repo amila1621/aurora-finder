@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import HomePage from './HomePage';
 
 // Leaflet doesn't run in jsdom, and the widgets are covered elsewhere — this is about layout order.
+jest.mock('../ui/TonightCard', () => () => <div data-testid="card">tonight</div>);
 jest.mock('../ui/KpGaugeWidget', () => () => <div data-testid="card">kp</div>);
 jest.mock('../ui/DarkSkyWidget', () => () => <div data-testid="card">dark-sky</div>);
 jest.mock('../ui/AuroraScoreWidget', () => () => <div data-testid="card">score</div>);
@@ -19,10 +20,10 @@ function renderHomePage(props) {
   );
 }
 
-test('stacks Kp, dark sky, aurora score, then the map', () => {
+test('stacks the Tonight card, Kp, dark sky, aurora score, then the map', () => {
   renderHomePage({ snapshot: {}, tier: 'free' });
   const order = screen.getAllByTestId('card').map((el) => el.textContent.split(' ')[0]);
-  expect(order).toEqual(['kp', 'dark-sky', 'score', 'map']);
+  expect(order).toEqual(['tonight', 'kp', 'dark-sky', 'score', 'map']);
 });
 
 test('the home map is a non-panning preview and keeps a shared-link offset', () => {

@@ -2,7 +2,7 @@
 
 Free tier keeps the full live score/weather/current-moment map (the shareability engine);
 paid tier additionally gets forward-looking data: the Kp forecast, flare alerts, and the
-optimal viewing window — and, unlike free, keeps its aurora-score AI adjustment around the
+optimal viewing window and the numbers behind tonight's outlook — and, unlike free, keeps its aurora-score AI adjustment around the
 clock rather than only during the optimal viewing window (see `ai_window_active` below).
 """
 
@@ -26,9 +26,14 @@ def build_free_snapshot_dict(full: dict, ai_window_active: bool) -> dict:
             "ai_available": False,
             "ai_rationale": None,
         }
+    # Everyone gets tonight's outlook; the forecast numbers behind it are premium.
+    tonight = full.get("tonight")
+    if tonight is not None:
+        tonight = {"outlook": tonight["outlook"], "kp_max": None, "cloud_cover_pct": None}
     return {
         **full,
         "space_weather": {**full["space_weather"], "kp_forecast": [], "flares": []},
         "astronomy": {**full["astronomy"], "optimal_viewing_window": {"start": None, "end": None}},
         "aurora": aurora,
+        "tonight": tonight,
     }

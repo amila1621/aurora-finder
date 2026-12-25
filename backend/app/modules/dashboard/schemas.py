@@ -126,6 +126,17 @@ class Location(BaseModel):
     city: str
 
 
+TonightOutlook = Literal[
+    "go_out", "worth_a_look", "low_chance", "stay_in", "hidden_by_cloud", "far_south", "no_dark_hours"
+]
+
+
+class TonightForecast(BaseModel):
+    outlook: TonightOutlook  # free for everyone; the two numbers behind it are premium
+    kp_max: float | None = None  # highest forecast Kp during the viewing window
+    cloud_cover_pct: int | None = None  # average forecast cloud during the viewing window
+
+
 class DashboardSnapshot(BaseModel):
     type: Literal["dashboard.snapshot"] = "dashboard.snapshot"
     generated_at: datetime
@@ -135,3 +146,4 @@ class DashboardSnapshot(BaseModel):
     aurora: AuroraScore
     webcams: list[WebcamObservation] = []
     location: Location
+    tonight: TonightForecast | None = None  # None when the Kp or cloud forecast is missing
