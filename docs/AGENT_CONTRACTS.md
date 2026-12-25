@@ -11,6 +11,7 @@ and should be fixed.
 `astronomy.optimal_viewing_window` are trimmed to empty/null for free-tier callers — the shape
 below is always present, but those three fields come back empty unless the caller resolves to
 `"premium"` (see `dashboard/service.py::build_free_snapshot_dict` and `auth/dependencies.py`).
+`tonight` is split: `outlook` is free, `kp_max` and `cloud_cover_pct` come back null for free callers.
 Every other field is unconditionally free. Do not add new gated fields without updating both
 `dashboard/service.py`'s trim function and this note.
 
@@ -28,6 +29,7 @@ Top-level fields:
 | `aurora` | `AuroraScore` | Owned by `ai-specialist` (module: `aurora`) |
 | `webcams` | `WebcamObservation[]` | Owned by `ai-specialist` (module: `vision`) |
 | `location` | `Location` | The tick's default (Rovaniemi) over WebSocket/`/latest`; `GET /api/dashboard/at` returns the same shape for a curated place or a browser location |
+| `tonight` | `TonightForecast \| null` | Outlook for the coming night, shown before dark (`dashboard/tonight.py`); null when the Kp or cloud forecast is missing |
 
 ### `SpaceWeather`
 - `kp: {value, time_tag, estimated}` — current Kp. `estimated: true` is NOAA's minute-by-minute estimate; `false` is the official 3-hour index, the fallback
@@ -59,6 +61,10 @@ Top-level fields:
 
 ### `WebcamObservation`
 - `id`, `aurora_probability` (`null` if webcam unreachable that tick), `detected_colors[]`, `confidence`
+
+### `TonightForecast`
+- `outlook` — `go_out` / `worth_a_look` / `low_chance` / `stay_in` / `hidden_by_cloud` / `far_south` / `no_dark_hours`; fixed rules, no AI
+- `kp_max`, `cloud_cover_pct` — highest forecast Kp and average forecast cloud during `optimal_viewing_window` (premium)
 
 ## 2. Endpoints
 

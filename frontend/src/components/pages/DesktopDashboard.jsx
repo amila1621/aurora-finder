@@ -13,6 +13,7 @@ import RegionalAuroraMap from '../ui/RegionalAuroraMap';
 import ChatPanel from '../ui/ChatPanel';
 import StatTile from '../ui/StatTile';
 import WindCompass from '../ui/WindCompass';
+import TonightCard from '../ui/TonightCard';
 import Gated from '../ui/Gated';
 import { Thermometer, Droplets, Cloud, Gauge, Eye } from 'lucide-react';
 import { fmt, fmtInt, kpStatus } from '../ui/format';
@@ -38,6 +39,8 @@ export default function DesktopDashboard({ snapshot, tier, mapInitialOffset = 0,
 
   return (
     <div className="max-w-[1800px] mx-auto p-3 space-y-3">
+      {/* Full width on top: headline and Kp forecast bars */}
+      <TonightCard snapshot={snapshot} tier={tier} />
 
       {/* Row 1: Kp + Bz + Dark Sky (merged) / Aurora score / Aurora map. Below `xl` the score and
           map stack beside the tall Kp card; from `xl` the wrapper dissolves into three columns. */}

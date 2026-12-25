@@ -16,6 +16,7 @@ from app.modules.astronomy.service import get_astronomy
 from app.modules.aurora.scorer import compute_aurora_score
 from app.modules.dashboard.schemas import DashboardSnapshot, Location
 from app.modules.dashboard.service import build_free_snapshot_dict
+from app.modules.dashboard.tonight import build_tonight
 from app.modules.history.repository import insert_snapshot, insert_webcam_observations
 from app.modules.regional_aurora.forecast_service import get_regional_forecast
 from app.modules.regional_aurora.service import get_regional_scores
@@ -83,6 +84,8 @@ async def run_tick() -> None:
         aurora=aurora,
         webcams=webcams,
         location=Location(lat=lat, lon=lon, city=city),
+        # Reads the cloud series that regional_task has just fetched.
+        tonight=build_tonight(space_weather.kp_forecast, astronomy.optimal_viewing_window, lat, city),
     )
 
     await cache.set(snapshot.model_dump(mode="json"))

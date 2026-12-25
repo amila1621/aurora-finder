@@ -17,6 +17,9 @@
 - `App.js`: desktop (`md+`) renders `DesktopDashboard` (all sections at once); mobile renders one page at a
   time via `MobileBottomNav` state. A shared map link is `?view=map&offset=N`; `App.js` passes the offset to
   both layouts.
+- `ui/TonightCard.jsx` tops both layouts. Its headline (`utils/conditions.js`) is fixed rules on free data; the bars and their
+  title (`utils/kpForecast.js`) are the paid forecast, so nothing from them may reach free viewers. Before dark the headline is `snapshot.tonight.outlook` instead (free; its
+  numbers and the best hours are paid).
 - `CreatePasswordPage` has two entry points: Stripe's `?session_id=` (polls `session-status`) and an
   admin-issued `#token=` link (fragment, read once at first render and then scrubbed from the address bar).
 - Styling is Tailwind. `REACT_APP_API_URL`/`REACT_APP_WS_URL` are browser-facing, so they use `localhost`

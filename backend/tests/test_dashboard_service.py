@@ -48,3 +48,9 @@ class TestBuildFreeSnapshotDict:
         build_free_snapshot_dict(full, ai_window_active=False)
         assert full["aurora"]["ai_adjustment"] == 7
         assert full["space_weather"]["kp_forecast"] == [{"kp": 4}]
+
+    def test_tonight_keeps_the_outlook_but_not_the_numbers_behind_it(self):
+        full = {**_full_snapshot_dict(), "tonight": {"outlook": "go_out", "kp_max": 5.0, "cloud_cover_pct": 10}}
+        free = build_free_snapshot_dict(full, ai_window_active=True)
+        assert free["tonight"] == {"outlook": "go_out", "kp_max": None, "cloud_cover_pct": None}
+        assert full["tonight"]["kp_max"] == 5.0

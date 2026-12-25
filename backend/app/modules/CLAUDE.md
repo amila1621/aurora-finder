@@ -34,6 +34,9 @@ are what their names say.
   straight from the tick snapshot. A browser location borrows light pollution from the nearest curated place
   (`dark_sky.nearest_place`) or is flagged `estimated` beyond 100 km, and gets a "Far from the aurora oval" factor
   when its latitude puts it well south of the oval; that factor does not change the score.
+- `dashboard/tonight.py` — `snapshot.tonight`, the outlook the UI shows before dark. No AI and no extra fetch: it reads the
+  regional map's cached cloud series, which only covers curated places, so a browser location over 100 km from one gets `null`
+  (and so does any missing Kp or cloud forecast). `outlook` is free, its numbers are premium.
 - `regional_aurora` — per-location "site score" for many places across Finland (the map page),
   as opposed to `aurora`, which scores one location at a time. Fuses NOAA OVATION oval
   probability, cloud-cover forecast in tonight's viewing window, and light pollution. Entirely

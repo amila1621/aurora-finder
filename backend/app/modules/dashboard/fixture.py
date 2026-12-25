@@ -18,6 +18,7 @@ from app.modules.dashboard.schemas import (
     MoonInfo,
     SolarWind,
     SpaceWeather,
+    TonightForecast,
     ViewingWindow,
     Weather,
     WebcamObservation,
@@ -74,4 +75,5 @@ def build_fixture_snapshot() -> DashboardSnapshot:
             WebcamObservation(id="muonio-allsky", aurora_probability=0.18, detected_colors=["Green"], confidence=0.8),
         ],
         location=Location(lat=66.5, lon=25.7, city="Rovaniemi, Finland"),
+        tonight=TonightForecast(outlook="go_out", kp_max=5.0, cloud_cover_pct=20),
     )
